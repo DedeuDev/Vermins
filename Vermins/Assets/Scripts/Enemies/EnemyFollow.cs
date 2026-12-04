@@ -153,6 +153,11 @@ public class InimigoSeguir : MonoBehaviour
 
             case EstadoInimigo.Atacando:
                 agent.isStopped = true;
+                // Ian: o isStopped freia aos poucos. O inimigo chegava a 5 m/s
+                // e deslizava de 1,5 m ate 0,9 m do Player, onde o agent dele
+                // bate no do Player; com o bote, o focinho entrava 0,5 m no
+                // lobo. Zerando a velocidade ele fica nos 1,5 m.
+                agent.velocity = Vector3.zero;
                 transform.LookAt(new Vector3(player.position.x, transform.position.y, player.position.z));
                 
                 if (Time.time >= tempoUltimoAtaque + dados.tempoEntreAtaques)
