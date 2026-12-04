@@ -178,7 +178,9 @@ public static class LowPolyBaker
                (bounds.size.x * scale).ToString("F2") + " x 1 x " + (bounds.size.z * scale).ToString("F2") + ")";
     }
 
-    private static Color ColorOf(Material material)
+    // As quatro funcoes da paleta sao internal porque o WolfModelBuilder
+    // faz a mesma paleta pro lobo do Player.
+    internal static Color ColorOf(Material material)
     {
         if (material == null)
             return Color.white;
@@ -189,7 +191,7 @@ public static class LowPolyBaker
         return material.HasProperty("_Color") ? material.color : Color.white;
     }
 
-    private static int ColorIndex(List<Color> colors, Color color)
+    internal static int ColorIndex(List<Color> colors, Color color)
     {
         for (int i = 0; i < colors.Count; i++)
         {
@@ -204,7 +206,7 @@ public static class LowPolyBaker
         return colors.Count - 1;
     }
 
-    private static Texture2D SavePalette(string path, List<Color> colors, int width)
+    internal static Texture2D SavePalette(string path, List<Color> colors, int width)
     {
         var texture = new Texture2D(width, 1, TextureFormat.RGBA32, false);
 
@@ -229,7 +231,10 @@ public static class LowPolyBaker
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
-    private static Material SaveMaterial(string path, Texture2D palette)
+    // O 0,25 dos ratos e fosco: as cores do Blender sao chapadas, e brilho
+    // alto fazia reflexo branco em todo canto com a luz da tocha. O lobo
+    // passa o brilho que ja tinha.
+    internal static Material SaveMaterial(string path, Texture2D palette, float smoothness = 0.25f)
     {
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
 
@@ -241,10 +246,7 @@ public static class LowPolyBaker
 
         material.SetTexture("_BaseMap", palette);
         material.SetColor("_BaseColor", Color.white);
-
-        // Fosco: as cores do Blender sao chapadas, e brilho alto fazia
-        // reflexo branco em todo canto com a luz da tocha.
-        material.SetFloat("_Smoothness", 0.25f);
+        material.SetFloat("_Smoothness", smoothness);
         material.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(material);
         return material;
