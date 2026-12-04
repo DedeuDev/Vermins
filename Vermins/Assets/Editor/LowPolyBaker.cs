@@ -19,8 +19,9 @@ using UnityEngine;
 /// dungeon chega pelo SH, como em qualquer ator, entao os dois continuam
 /// valendo sem mudar nada.
 ///
-/// A malha sai com o pe no zero, o centro em X e Z no zero e 1 m de
-/// altura. Quem usa escolhe o tamanho pela escala do objeto.
+/// A malha sai com o pe no zero, o corpo centrado em X e Z no zero (pela
+/// mediana dos vertices, pra cauda nao puxar) e 1 m de altura. Quem usa
+/// escolhe o tamanho pela escala do objeto.
 ///
 /// Uso: selecione um ou mais .fbx e rode Vermins > Modelos > Juntar pecas
 /// low poly. Na mesma pasta saem nome_Baked.prefab, nome_Malha.asset,
@@ -149,8 +150,26 @@ public static class LowPolyBaker
         foreach (Vector3 v in vertices)
             bounds.Encapsulate(v);
 
+        // O centro em X e Z e a mediana dos vertices, nao o meio da caixa.
+        // A cauda comprida dos ratos puxava o meio da caixa pra tras: o
+        // corpo ficava de 0,55 m (Ladino) a 3,2 m (Sacerdote) na frente da
+        // raiz, onde ficam o agent e a capsula, e o inimigo parado a 1,5 m
+        // do Player enfiava o focinho no lobo. A cauda e fina, entao quase
+        // nao tem vertice, e a mediana cai no corpo.
+        var xs = new float[vertices.Count];
+        var zs = new float[vertices.Count];
+
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            xs[i] = vertices[i].x;
+            zs[i] = vertices[i].z;
+        }
+
+        System.Array.Sort(xs);
+        System.Array.Sort(zs);
+
         float scale = 1f / Mathf.Max(bounds.size.y, 0.0001f);
-        var pivot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        var pivot = new Vector3(xs[xs.Length / 2], bounds.min.y, zs[zs.Length / 2]);
         int width = Mathf.NextPowerOfTwo(colors.Count);
         var uvs = new Vector2[vertices.Count];
 
@@ -255,30 +274,34 @@ public static class LowPolyBaker
     private static Mesh SaveMesh(string path, string name, List<Vector3> vertices, List<Vector3> normals,
                                  Vector2[] uvs, List<int> triangles)
     {
-        var mesh = new Mesh { name = name };
+        // Escrevo na malha que ja existe pra manter o GUID: os prefabs que
+        // usam a malha continuam apontando pra ela. Antes eu copiava por cima
+        // com o CopySerialized, mas a Unity seguia desenhando a malha velha
+        // ate reabrir o editor (a vista de cima dos ratos saiu igual byte a
+        // byte depois de mudar o centro). Pela API a malha vai pra GPU na hora.
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        bool exists = mesh != null;
 
-        if (vertices.Count > 65535)
-            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        if (exists)
+            mesh.Clear();
+        else
+            mesh = new Mesh();
 
+        mesh.name = name;
+        mesh.indexFormat = vertices.Count > 65535
+            ? UnityEngine.Rendering.IndexFormat.UInt32
+            : UnityEngine.Rendering.IndexFormat.UInt16;
         mesh.SetVertices(vertices);
         mesh.SetNormals(normals);
         mesh.SetUVs(0, uvs);
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateBounds();
 
-        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-
-        if (existing == null)
-        {
+        if (exists)
+            EditorUtility.SetDirty(mesh);
+        else
             AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
-        }
 
-        // Copio por cima pra manter o GUID: os prefabs que usam a malha
-        // continuam apontando pra ela.
-        EditorUtility.CopySerialized(mesh, existing);
-        Object.DestroyImmediate(mesh);
-        EditorUtility.SetDirty(existing);
-        return existing;
+        return mesh;
     }
 }
