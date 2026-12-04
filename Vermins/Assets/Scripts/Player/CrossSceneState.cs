@@ -16,10 +16,13 @@ using UnityEngine.SceneManagement;
 /// troca de cena. Com DontDestroyOnLoad eu teria dois Players na cena
 /// nova (o que veio e o que ja mora la) e teria que apagar um.
 ///
-/// So quem chama o Capture e a passagem entre cenas. Morrer, comecar
-/// jogo novo e carregar o save nao passam por aqui de proposito: quem
-/// morre renasce do zero, e o load do save aplica o que esta no arquivo.
-/// A excecao e o XP da morte, que o CharacterLevel cuida sozinho.
+/// Quem chama o Capture e a passagem entre cenas. Quem chama o
+/// CaptureForRespawn e a morte: desde 04/12 morrer guarda tudo, como no
+/// Diablo 4 (XP, equipamento, ouro e mochila, inclusive o que veio na
+/// tentativa), e o Player volta com a vida cheia. Antes ele renascia do
+/// zero e perdia ate o que trouxe da cidade. Comecar jogo novo e carregar
+/// o save nao passam por aqui de proposito: o load aplica o que esta no
+/// arquivo.
 ///
 /// O equipamento vai como referencia ao asset, e nao pelo nome como no
 /// save: a memoria estatica nao sai do jogo, entao nao precisa virar texto.
@@ -61,6 +64,21 @@ public static class CrossSceneState
     /// </summary>
     public static void Capture()
     {
+        CaptureFrom(false);
+    }
+
+    /// <summary>
+    /// Anota tudo pro Player que morreu renascer igual, com a vida cheia.
+    /// Quem chama e o PlayerDeath, logo antes de recarregar a cena ou de
+    /// ir pra cidade.
+    /// </summary>
+    public static void CaptureForRespawn()
+    {
+        CaptureFrom(true);
+    }
+
+    private static void CaptureFrom(bool respawn)
+    {
         hasState = false;
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -70,9 +88,10 @@ public static class CrossSceneState
 
         var saude = player.GetComponent<Health>();
 
-        // Morto nao leva estado: o Revive com zero encheria a vida, e
-        // atravessar a passagem morrendo viraria cura.
-        if (saude == null || saude.IsDead)
+        // Na passagem, morto nao leva estado: o Revive com zero encheria a
+        // vida, e atravessar a passagem morrendo viraria cura. No
+        // renascimento a vida cheia e de proposito.
+        if (saude == null || (saude.IsDead && !respawn))
             return;
 
         var cinto = player.GetComponent<PotionBelt>();
@@ -82,7 +101,9 @@ public static class CrossSceneState
         var equipamento = player.GetComponent<CharacterEquipment>();
         var inventario = player.GetComponent<InventorySystem>();
 
-        health = saude.Current;
+        // O teto de agora vale do outro lado: o nivel e o equipamento
+        // voltam antes da vida no RestoreNextFrame.
+        health = respawn ? saude.Max : saude.Current;
         xp = nivel != null ? nivel.Xp : 0;
         spentPoints = nivel != null ? nivel.SpentPoints : default;
         potions = cinto != null ? cinto.Count : 0;

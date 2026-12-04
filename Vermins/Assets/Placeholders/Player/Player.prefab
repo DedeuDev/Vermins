@@ -609,9 +609,7 @@ MonoBehaviour:
   fadeDelay: 1.2
   fadeDuration: 1
   holdDuration: 1.8
-  message: "Voc\xEA morreu"
-  textColor: {r: 0.62, g: 0.1, b: 0.08, a: 1}
-  maxDarkness: 0.8
+  gameOverPrefab: {fileID: 7023662092091933103, guid: bdd07602a124cc54bb15e4ab9680606c, type: 3}
 --- !u!114 &2607160341806432445
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -897,10 +895,10 @@ MonoBehaviour:
   cooldown: 5
   moveWhileCasting: 1
   castMoveSpeedScale: 0.5
+  impactDelay: 0.48
   radius: 3
   damageMultiplier: 2.5
   castTime: 1
-  impactDelay: 0.48
 --- !u!114 &720753791961685626
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -916,11 +914,11 @@ MonoBehaviour:
   cooldown: 4
   moveWhileCasting: 1
   castMoveSpeedScale: 0.5
+  impactDelay: 0.29
   projectilePrefab: {fileID: 9151330617227145017, guid: 0e848574b4c7dc5489a2acca800eb188, type: 3}
   damageMultiplier: 1.5
   spawnForward: 0.5
   castTime: 0.6
-  impactDelay: 0.29
 --- !u!114 &8166981664061235315
 MonoBehaviour:
   m_ObjectHideFlags: 0

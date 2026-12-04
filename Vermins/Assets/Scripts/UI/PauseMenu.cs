@@ -8,6 +8,11 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
+        // Ian: com o Game Over aberto o Esc nao faz nada. O Resume
+        // despausaria o jogo por tras da tela de morte.
+        if (GameOverScreen.IsOpen)
+            return;
+
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             // o optionsMenu nao existe na cena da dungeon, so na do menu principal.

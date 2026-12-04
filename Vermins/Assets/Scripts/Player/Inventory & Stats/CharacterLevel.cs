@@ -93,13 +93,6 @@ public class CharacterLevel : MonoBehaviour
     private TextMeshPro levelUpText;
     private float levelUpStartTime = -1f;
 
-    // O XP e os pontos gastos com que o Player entrou na cena, e se a
-    // proxima cena e o renascimento de uma morte. Sao estaticos porque a
-    // morte recarrega a cena, e o Player que morreu deixa de existir.
-    private static int xpOnEntry;
-    private static BonusPoints spentOnEntry;
-    private static bool pendingRespawn;
-
     public int Xp => xp;
     public int Level => level;
     public int MaxLevel => maxLevel;
@@ -150,58 +143,14 @@ public class CharacterLevel : MonoBehaviour
     /// </summary>
     public event System.Action<bool> OnLevelChanged;
 
-    // Campo estatico nao zera sozinho quando o editor entra em Play sem
-    // recarregar o dominio. Sem isto, um Play novo depois de morrer
-    // nasceria com o XP da sessao anterior.
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        xpOnEntry = 0;
-        spentOnEntry = default;
-        pendingRespawn = false;
-    }
-
-    /// <summary>
-    /// Pede pro Player da proxima cena nascer com o XP e os pontos de quando este
-    /// entrou na cena. Quem chama e o PlayerDeath, logo antes de
-    /// recarregar.
-    /// </summary>
-    public static void RespawnOnNextScene()
-    {
-        pendingRespawn = true;
-    }
-
+    // A morte nao mexe mais no XP: desde 04/12 o PlayerDeath leva tudo
+    // pela CrossSceneState, como uma passagem de cena, e quem chega pelo
+    // Restore. Antes eu devolvia o XP de quando o Player entrou na cena.
     private void Awake()
     {
         combat = GetComponent<PlayerCombat>();
 
         CreateLevelUpText();
-
-        // Morrer recarrega a cena e o Player nasce do zero. Com XP isso
-        // seria cruel demais: quem morresse na terceira dungeon voltaria
-        // pro nivel 1. Por isso a morte devolve o XP de quando entrei na
-        // cena, e perco so o que ganhei nesta tentativa. Os pontos gastos
-        // voltam junto: com o XP de volta, um ponto de um nivel perdido
-        // ficaria gasto num nivel que nao existe mais.
-        //
-        // Faco aqui no Awake de proposito. Todo Awake termina antes do
-        // Start do CharacterAttributes, entao a build ja aplica o nivel
-        // certo e enche a vida dele, sem precisar de evento.
-        if (pendingRespawn)
-        {
-            pendingRespawn = false;
-            xp = xpOnEntry;
-            level = LevelForXp(xp);
-            spentPoints = spentOnEntry;
-        }
-        else
-        {
-            // Cena aberta sem morte: jogo novo, passagem ou load do save.
-            // Os dois ultimos chamam o Restore logo depois, e e ele que
-            // anota a entrada de verdade.
-            xpOnEntry = 0;
-            spentOnEntry = default;
-        }
     }
 
     private void OnEnable()
@@ -336,11 +285,6 @@ public class CharacterLevel : MonoBehaviour
             Mathf.Max(0, gastos.Power),
             Mathf.Max(0, gastos.Haste),
             Mathf.Max(0, gastos.Vitality));
-
-        // O que veio de fora e o da entrada nesta cena: se eu morrer
-        // daqui, e pra ele que eu volto.
-        xpOnEntry = xp;
-        spentOnEntry = spentPoints;
 
         OnLevelChanged?.Invoke(false);
     }
