@@ -12,7 +12,7 @@ public class PotionPickup : Pickup
     // Tento de novo se o jogador beber sem sair de cima da pocao.
     protected override bool RetryWhileInside => true;
 
-    protected override string LabelText => "Pocao";
+    protected override string LabelText => "Poção";
 
     protected override Color LabelColor => new Color(1f, 0.4f, 0.4f);
 
