@@ -151,6 +151,13 @@ public class Projectile : MonoBehaviour
         if (!launched)
             return;
 
+        // Com o jogo pausado (timeScale 0), o deltaTime fica em zero, o
+        // passo la embaixo zerava junto e a onda caia no Despawn: era so
+        // pausar com a onda no ar que ela sumia. Agora ela fica parada ate
+        // a pausa acabar.
+        if (Time.deltaTime <= 0f)
+            return;
+
         // Corto o ultimo trecho no que falta pro maxRange: sem isso o
         // SphereCast varreria alem do limite marcado pelo LimitRange.
         float passo = Mathf.Min(speed * Time.deltaTime, maxRange - traveled);
