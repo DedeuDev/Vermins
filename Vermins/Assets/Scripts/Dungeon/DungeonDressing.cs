@@ -200,7 +200,10 @@ public class DungeonDressing : MonoBehaviour
                 AddKeepOut(luz.transform.position, markerClearance);
         }
 
-        foreach (MonoBehaviour coisa in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        // Incluo os objetos desligados porque a escada de saida do boss
+        // comeca desligada e so aparece quando ele morre. Sem ela na lista,
+        // um prop podia nascer em cima da escada.
+        foreach (MonoBehaviour coisa in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (coisa is IInteractable)
                 AddKeepOut(coisa.transform.position, markerClearance);
