@@ -283,8 +283,9 @@ public class DeadGuardSpawner : MonoBehaviour
         spawnedDeadGuard =
             Instantiate(
                 deadGuardPrefab,
-                // Ian: o ponto fica colado na parede; ver PullAwayFromWall.
-                PullAwayFromWall(selectedPoint.Position),
+                // Ian: o ponto fica colado na parede e abaixo do piso. Ver
+                // PullAwayFromWall e SnapToFloor.
+                SnapToFloor(PullAwayFromWall(selectedPoint.Position)),
                 selectedPoint.Rotation,
                 generatedRoot
             );
@@ -366,6 +367,26 @@ public class DeadGuardSpawner : MonoBehaviour
                    out UnityEngine.AI.NavMeshHit edge,
                    UnityEngine.AI.NavMesh.AllAreas) &&
                edge.distance >= FallbackMinEdge;
+    }
+
+    // Ian: os dois pontos do Room_SmallI1 ficam no y 0 da sala, mas medi o
+    // piso em 0,125, entao o guarda nascia 0,125 m afundado. Desco ate o
+    // chao com o mesmo raycast que o guarda sem ponto ja usava. Se o
+    // raycast nao achar chao, a posicao fica como veio.
+    private static Vector3 SnapToFloor(Vector3 position)
+    {
+        if (Physics.Raycast(
+                position + Vector3.up * 0.5f,
+                Vector3.down,
+                out RaycastHit floor,
+                2f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore))
+        {
+            return floor.point;
+        }
+
+        return position;
     }
 
     private bool TrySpawnInAnyRoom()
@@ -471,21 +492,10 @@ public class DeadGuardSpawner : MonoBehaviour
                 continue;
             }
 
-            spot = hit.position;
-
             // Ian: o NavMesh fica um pouco acima do piso (medi 0,16 m
             // contra 0,13 m do chao). Desco ate o chao de verdade para
             // o guarda nao flutuar.
-            if (Physics.Raycast(
-                    hit.position + Vector3.up * 0.5f,
-                    Vector3.down,
-                    out RaycastHit floor,
-                    2f,
-                    Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore))
-            {
-                spot = floor.point;
-            }
+            spot = SnapToFloor(hit.position);
 
             return true;
         }
