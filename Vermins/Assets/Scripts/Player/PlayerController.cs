@@ -187,8 +187,11 @@ public class PlayerController : MonoBehaviour
         // clique. Segurando o Q, o IsPressed beberia uma pocao por frame
         // ate a vida encher. Fica antes do filtro de clique porque e
         // tecla - da pra beber andando, brigando ou com o mouse na UI.
-        if (belt != null && input.Player.DrinkPotion.WasPressedThisFrame())
-            belt.TryDrink();
+        // Quando nao bebe, a tela diz por que (antes o Q so nao fazia
+        // nada). Morto, nao aviso: o Game Over ja esta na tela.
+        if (belt != null && input.Player.DrinkPotion.WasPressedThisFrame() &&
+            !belt.TryDrink() && health != null && !health.IsDead)
+            HudWarnings.Show(belt.Count == 0 ? HudWarning.NoPotions : HudWarning.FullHealth);
 
         if (viewCamera == null)
             return;

@@ -52,6 +52,7 @@ public class SceneLoader : MonoBehaviour
         if (SaveSystem.Instance != null)
         {
             SaveSystem.Instance.SaveGame();
+            HudWarnings.Show(HudWarning.GameSaved); // Ian: aviso "Jogo salvo" por cima da pausa
         }
     }
 

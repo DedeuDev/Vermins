@@ -53,6 +53,10 @@ public class EquipmentPickup : Pickup
             return true;
 
         // Se a mochila estiver cheia ou indisponivel, o item fica no chao.
+        // Cheia, a tela avisa (antes o item so ficava la, sem explicacao).
+        if (inventario != null)
+            HudWarnings.Show(HudWarning.BackpackFull);
+
         return false;
     }
 }

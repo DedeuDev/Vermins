@@ -20,6 +20,16 @@ public class PotionPickup : Pickup
     {
         PotionBelt cinto = quemEncostou.GetComponentInParent<PotionBelt>();
 
-        return cinto != null && cinto.TryStore();
+        if (cinto == null)
+            return false;
+
+        if (cinto.TryStore())
+            return true;
+
+        // Cinto cheio: a pocao fica no chao, e agora a tela avisa. Com o
+        // Player em cima, isto roda a cada frame de fisica, e o aviso
+        // repetido so estica o tempo na tela.
+        HudWarnings.Show(HudWarning.BeltFull);
+        return false;
     }
 }

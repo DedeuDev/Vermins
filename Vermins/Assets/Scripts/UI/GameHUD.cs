@@ -3,16 +3,21 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// A HUD de verdade, que vai trocar o painel cinza do PlayerDebugHUD:
-/// vida, nivel e XP, as 2 habilidades, pocao, ouro, joias, volta a HUB,
-/// o aviso de combate e o ponto livre. Fica no GameHUD.prefab, aninhado
-/// no Player.prefab, entao vai junto pra toda cena que tem o Player.
+/// A HUD de verdade, que trocou o painel cinza do PlayerDebugHUD: vida,
+/// nivel e XP, as 2 habilidades, pocao, ouro, joias, volta a HUB, os
+/// avisos curtos e o ponto livre. Fica no GameHUD.prefab, aninhado no
+/// Player.prefab, entao vai junto pra toda cena que tem o Player.
 ///
-/// Montei em 09/12 com pecas provisorias (Image lisa e os icones de
-/// Placeholders/Icones), antes da arte do Eduardo chegar. Por isso cada
-/// bloco comeca desligado no prefab e a build continua mostrando o
-/// debug. Quando o bloco Hud liga, o PlayerDebugHUD pergunta
-/// IsHudBlockOn e para de desenhar as linhas que ele mostra.
+/// Montei em 09/12 com pecas provisorias e troquei pela arte do Eduardo
+/// no mesmo dia (Assets/Art/UI). Com o bloco Hud ligado, o PlayerDebugHUD
+/// pergunta IsHudBlockOn e para de desenhar as linhas que ele mostra.
+///
+/// Os avisos curtos ("Mochila cheia", "Vida cheia", "Jogo salvo", "Em
+/// combate"...) chegam pelo HudWarnings.Raised e usam uma caixa so. O
+/// fade e o tempo copiei do QuestToast (0,35 s e 2,5 s), em tempo sem
+/// escala, porque o "Jogo salvo" aparece com o jogo pausado. Aviso
+/// repetido so estica o tempo, sem piscar: a pocao no chao com o cinto
+/// cheio avisa a cada frame de fisica enquanto o Player esta em cima.
 ///
 /// O codigo so mexe no fillAmount e no texto. Se a vida vai ser orbe ou
 /// barra ainda e duvida da arte, entao quem decide e o tipo de
@@ -32,6 +37,9 @@ using UnityEngine.UI;
 /// clique do mouse anda e ataca, e a HUD nao pode roubar esse clique. O
 /// sortingOrder fica abaixo dos outros Canvas (pausa, inventario, Game
 /// Over e quest, que vao de 0 a 100), pra qualquer tela abrir por cima.
+/// A excecao e a caixa de aviso, num Canvas aninhado com sortingOrder 50:
+/// o jogador salva na pausa (0 nas dungeons, 2 na HUB), e o "Jogo salvo"
+/// tem que aparecer por cima dela, mas ainda abaixo do Game Over (100).
 ///
 /// O F1 nao esconde a HUD: ele e so do debug.
 /// </summary>
@@ -83,8 +91,41 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private Image channelFill;
     [SerializeField] private TMP_Text channelText;
 
-    [Tooltip("\"Em combate\", quando aperta T perto de inimigo. Some sozinho.")]
-    [SerializeField] private GameObject combatWarning;
+    [Header("Avisos curtos")]
+    [Tooltip("A caixa do aviso, num Canvas aninhado acima da pausa. Fica " +
+             "desligada quando nao tem aviso.")]
+    [SerializeField] private GameObject warningBox;
+
+    [Tooltip("CanvasGroup da caixa. O fade mexe no alpha dele.")]
+    [SerializeField] private CanvasGroup warningGroup;
+
+    [SerializeField] private TMP_Text warningText;
+
+    [Tooltip("As espadas. So aparecem no \"Em combate\".")]
+    [SerializeField] private GameObject warningIcon;
+
+    [Tooltip("Tempo com o aviso inteiro na tela, sem contar o fade. O mesmo do QuestToast.")]
+    [SerializeField, Min(0.1f)] private float warningHoldSeconds = 2.5f;
+
+    [SerializeField, Min(0.01f)] private float warningFadeSeconds = 0.35f;
+
+    [Tooltip("Cor dos avisos de \"nao deu\": mochila cheia, sem pocoes, em combate...")]
+    [SerializeField] private Color warningColor = new Color(1f, 0.35f, 0.35f, 1f);
+
+    [Tooltip("Cor do \"Jogo salvo\". Em vermelho ele parecia erro.")]
+    [SerializeField] private Color savedColor = new Color(0.96f, 0.93f, 0.85f, 1f);
+
+    // Na ordem do enum HudWarning. Texto fixo: trocar de aviso nao monta
+    // string nenhuma.
+    private static readonly string[] WarningTexts =
+    {
+        "Mochila cheia",
+        "Cinto de poções cheio",
+        "Vida cheia",
+        "Sem poções",
+        "Jogo salvo",
+        "Em combate",
+    };
 
     /// <summary>
     /// Se o bloco 1 esta na tela. O PlayerDebugHUD pergunta isto pra
@@ -110,6 +151,13 @@ public class GameHUD : MonoBehaviour
     // O XP que a barra mostra, pra saber no Update se ele mudou.
     private int shownXp = -1;
 
+    // O aviso na caixa (-1 = nenhum ainda), quando ele apareceu (tempo
+    // sem escala) e o "Em combate" do frame anterior.
+    private int shownWarning = -1;
+    private bool warningShowing;
+    private float warningShownAt;
+    private bool wasInCombat;
+
     private bool hasStarted;
 
     private void Awake()
@@ -132,6 +180,7 @@ public class GameHUD : MonoBehaviour
         if (belt != null) belt.OnChanged += HandlePotionsChanged;
         if (wallet != null) wallet.OnChanged += HandleGoldChanged;
         if (pouch != null) pouch.OnChanged += HandleJewelsChanged;
+        HudWarnings.Raised += HandleWarning;
 
         // Na primeira vez quem atualiza e o Start, depois do Awake dos
         // outros componentes.
@@ -146,6 +195,14 @@ public class GameHUD : MonoBehaviour
         if (belt != null) belt.OnChanged -= HandlePotionsChanged;
         if (wallet != null) wallet.OnChanged -= HandleGoldChanged;
         if (pouch != null) pouch.OnChanged -= HandleJewelsChanged;
+        HudWarnings.Raised -= HandleWarning;
+
+        // Nao desligo a caixa aqui: se quem esta desligando e o objeto
+        // inteiro, mexer no filho da o erro "already being activated or
+        // deactivated" da Unity. So escondo pelo alfa.
+        warningShowing = false;
+        if (warningGroup != null)
+            warningGroup.alpha = 0f;
     }
 
     /// <summary>
@@ -179,6 +236,7 @@ public class GameHUD : MonoBehaviour
             UpdateCooldown(i);
 
         UpdateReturnToHub();
+        UpdateWarning();
     }
 
     private void RefreshAll()
@@ -310,9 +368,82 @@ public class GameHUD : MonoBehaviour
                 channelText.SetText("Voltando à HUB {0},{1} s", decimos / 10, decimos % 10);
         }
 
+        // O "Em combate" passa pela mesma caixa dos outros avisos. So a
+        // subida conta: o ReturnToHub deixa o ShowCombatWarning ligado 2 s,
+        // e a caixa tem o tempo dela.
         bool emCombate = returnToHub.ShowCombatWarning;
 
-        if (combatWarning != null && combatWarning.activeSelf != emCombate)
-            combatWarning.SetActive(emCombate);
+        if (emCombate && !wasInCombat)
+            HandleWarning(HudWarning.InCombat);
+
+        wasInCombat = emCombate;
+    }
+
+    private void HandleWarning(HudWarning aviso)
+    {
+        if (warningBox == null)
+            return;
+
+        float agora = Time.unscaledTime;
+
+        if (!warningShowing)
+        {
+            warningShowing = true;
+            warningShownAt = agora;
+
+            if (!warningBox.activeSelf)
+                warningBox.SetActive(true);
+        }
+        else if (agora - warningShownAt > warningFadeSeconds)
+        {
+            // Ja estava na tela: volta pro alfa cheio e o tempo recomeca.
+            // Se ainda estava no fade de entrada, deixo ele terminar.
+            warningShownAt = agora - warningFadeSeconds;
+        }
+
+        int indice = (int)aviso;
+
+        if (indice == shownWarning)
+            return;
+
+        shownWarning = indice;
+
+        if (warningText != null)
+        {
+            warningText.SetText(WarningTexts[indice]);
+            warningText.color = aviso == HudWarning.GameSaved ? savedColor : warningColor;
+        }
+
+        if (warningIcon != null)
+            warningIcon.SetActive(aviso == HudWarning.InCombat);
+    }
+
+    private void UpdateWarning()
+    {
+        if (!warningShowing)
+            return;
+
+        float t = Time.unscaledTime - warningShownAt;
+        float alpha;
+
+        // So o fade de saida acaba com o aviso. O "Em combate" nasce dentro
+        // deste mesmo Update, com t = 0 e alfa 0 no fade de entrada, e
+        // sumia no frame em que aparecia.
+        if (t < warningFadeSeconds)
+            alpha = t / warningFadeSeconds;
+        else if (t < warningFadeSeconds + warningHoldSeconds)
+            alpha = 1f;
+        else
+            alpha = 1f - (t - warningFadeSeconds - warningHoldSeconds) / warningFadeSeconds;
+
+        if (alpha <= 0f && t >= warningFadeSeconds)
+        {
+            alpha = 0f;
+            warningShowing = false;
+            warningBox.SetActive(false);
+        }
+
+        if (warningGroup != null && warningGroup.alpha != alpha)
+            warningGroup.alpha = alpha;
     }
 }
