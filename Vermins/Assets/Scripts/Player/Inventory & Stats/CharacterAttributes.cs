@@ -192,8 +192,12 @@ public class CharacterAttributes : MonoBehaviour
         // na hora do uso, e uma habilidade nova nao precisa entrar aqui.
         AbilityCooldownScale = numeros.AttackCooldown / BuildAttributes.NeutralCooldown;
 
+        // Morto nao enche: uma onda de choque em voo pode matar um
+        // inimigo e fazer o lobo subir de nivel nos 1,2 s antes da Game
+        // Over, e a vida cheia ressuscitava o lobo. Medi 226 frames vivo,
+        // com 120 de vida.
         if (vida != null)
-            vida.SetMaxHealth(numeros.MaxHealth, encherAVida);
+            vida.SetMaxHealth(numeros.MaxHealth, encherAVida && !vida.IsDead);
 
         if (arma != null)
             arma.Damage = numeros.Damage;
