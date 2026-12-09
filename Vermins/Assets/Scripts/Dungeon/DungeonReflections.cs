@@ -9,8 +9,9 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 /// poca lisa refletir parede e tocha, mantendo o reflexo do ceu zerado.
 /// Esperei quatro frames depois do NavMesh para capturar tambem os props.
 /// Distribui as probes de 64 entre frames, sem Update nem recaptura ao
-/// alternar o botao. Tirei os renderers dos inimigos durante a carga:
-/// eles usam a mesma layer do cenario e nao podem ficar gravados na poca.
+/// alternar o botao. Tirei os renderers dos inimigos so enquanto a camera
+/// de reflexo desenha: eles usam a mesma layer do cenario e nao podem
+/// ficar gravados na poca.
 /// Medi o tempo de CPU das cameras de reflexo; nao e tempo de GPU.
 /// </summary>
 [RequireComponent(typeof(RuntimeDungeonNavMesh))]
@@ -25,6 +26,7 @@ public class DungeonReflections : MonoBehaviour
     private bool[] rendererStates;
     private Light[] hiddenLights = System.Array.Empty<Light>();
     private bool[] lightStates;
+    private bool actorsHidden;
     private bool probesEnabled = true;
     private bool capturing;
     private long cameraStart;
@@ -121,7 +123,7 @@ public class DungeonReflections : MonoBehaviour
             probeObject.SetActive(true);
         }
 
-        HideActors();
+        CollectActors();
         capturing = true;
         RenderPipelineManager.beginCameraRendering += BeginCaptureCamera;
         RenderPipelineManager.endCameraRendering += EndCaptureCamera;
@@ -157,7 +159,7 @@ public class DungeonReflections : MonoBehaviour
         }
     }
 
-    private void HideActors()
+    private void CollectActors()
     {
         var renderers = new HashSet<Renderer>();
         var lights = new HashSet<Light>();
@@ -179,30 +181,48 @@ public class DungeonReflections : MonoBehaviour
         hiddenLights = new Light[lights.Count];
         lights.CopyTo(hiddenLights);
         lightStates = new bool[hiddenLights.Length];
-        for (int i = 0; i < hiddenLights.Length; i++)
-        {
-            lightStates[i] = hiddenLights[i].enabled;
-            hiddenLights[i].enabled = false;
-        }
         hiddenRenderers = new Renderer[renderers.Count];
         renderers.CopyTo(hiddenRenderers);
         rendererStates = new bool[hiddenRenderers.Length];
+    }
+
+    /// <summary>
+    /// Escondo os atores so enquanto a camera de reflexo desenha e devolvo
+    /// no fim dela. Antes eu escondia durante a captura inteira, e a camera
+    /// principal mostrou a sala sem o lobo e sem a luz dele nos 26 a 29
+    /// frames da captura, logo ao entrar na dungeon (medi em 09/12). Guardo
+    /// o estado a cada camera, e nao uma vez so, pra nao desfazer o que
+    /// outro script mudou no meio da captura. Sem new: so percorro arrays.
+    /// </summary>
+    private void SetActorsHidden(bool hidden)
+    {
+        if (hidden == actorsHidden) return;
+        actorsHidden = hidden;
         for (int i = 0; i < hiddenRenderers.Length; i++)
         {
-            rendererStates[i] = hiddenRenderers[i].enabled;
-            hiddenRenderers[i].enabled = false;
+            if (hiddenRenderers[i] == null) continue;
+            if (hidden) rendererStates[i] = hiddenRenderers[i].enabled;
+            hiddenRenderers[i].enabled = !hidden && rendererStates[i];
+        }
+        for (int i = 0; i < hiddenLights.Length; i++)
+        {
+            if (hiddenLights[i] == null) continue;
+            if (hidden) lightStates[i] = hiddenLights[i].enabled;
+            hiddenLights[i].enabled = !hidden && lightStates[i];
         }
     }
 
     private void BeginCaptureCamera(ScriptableRenderContext context, Camera camera)
     {
-        if (camera.cameraType == CameraType.Reflection)
-            cameraStart = Stopwatch.GetTimestamp();
+        if (camera.cameraType != CameraType.Reflection) return;
+        SetActorsHidden(true);
+        cameraStart = Stopwatch.GetTimestamp();
     }
 
     private void EndCaptureCamera(ScriptableRenderContext context, Camera camera)
     {
         if (camera.cameraType != CameraType.Reflection) return;
+        // Medi antes de devolver, pra o numero continuar sendo so a camera.
         double milliseconds = (Stopwatch.GetTimestamp() - cameraStart) * 1000d / Stopwatch.Frequency;
         RenderMilliseconds += milliseconds;
         if (measuredFrame != Time.frameCount)
@@ -212,19 +232,17 @@ public class DungeonReflections : MonoBehaviour
         }
         frameMilliseconds += milliseconds;
         WorstRenderFrameMilliseconds = System.Math.Max(WorstRenderFrameMilliseconds, frameMilliseconds);
+        SetActorsHidden(false);
     }
 
     private void FinishCapture()
     {
         RenderPipelineManager.beginCameraRendering -= BeginCaptureCamera;
         RenderPipelineManager.endCameraRendering -= EndCaptureCamera;
-        for (int i = 0; i < hiddenRenderers.Length; i++)
-            if (hiddenRenderers[i] != null)
-                hiddenRenderers[i].enabled = rendererStates[i];
+        // Devolvo aqui tambem, por seguranca: uma camera de reflexo cortada
+        // no meio nao chamaria o EndCaptureCamera.
+        SetActorsHidden(false);
         hiddenRenderers = System.Array.Empty<Renderer>();
-        for (int i = 0; i < hiddenLights.Length; i++)
-            if (hiddenLights[i] != null)
-                hiddenLights[i].enabled = lightStates[i];
         hiddenLights = System.Array.Empty<Light>();
         capturing = false;
         ApplyEnabled();
