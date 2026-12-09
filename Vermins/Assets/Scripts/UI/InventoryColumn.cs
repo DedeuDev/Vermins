@@ -232,7 +232,28 @@ public class InventoryColumn : MonoBehaviour
         panel.offsetMin = new Vector2(-Width * k, 0f);
         panel.offsetMax = Vector2.zero;
 
-        column.localScale = new Vector3(k, k, 1f);
+        // Com Expand nos dois Canvas, k e 1: estico a Coluna junto com o
+        // painel para o topo alinhar com a ficha e o rodape ficar no pe em
+        // telas mais altas (5:4 e 16:10).
+        if (Mathf.Approximately(k, 1f))
+        {
+            column.anchorMin = Vector2.zero;
+            column.anchorMax = Vector2.one;
+            column.pivot = new Vector2(0.5f, 0.5f);
+            column.offsetMin = Vector2.zero;
+            column.offsetMax = Vector2.zero;
+            column.localScale = Vector3.one;
+        }
+        else
+        {
+            float colH = panel.rect.height > 0f ? panel.rect.height / k : Height;
+            column.anchorMin = new Vector2(0.5f, 0.5f);
+            column.anchorMax = new Vector2(0.5f, 0.5f);
+            column.pivot = new Vector2(0.5f, 0.5f);
+            column.anchoredPosition = Vector2.zero;
+            column.sizeDelta = new Vector2(Width, colH);
+            column.localScale = new Vector3(k, k, 1f);
+        }
     }
 
     private void Refresh()
@@ -292,11 +313,11 @@ public class InventoryColumn : MonoBehaviour
         }
 
         column = Node("Coluna", panel);
-        column.anchorMin = new Vector2(0.5f, 0.5f);
-        column.anchorMax = new Vector2(0.5f, 0.5f);
+        column.anchorMin = Vector2.zero;
+        column.anchorMax = Vector2.one;
         column.pivot = new Vector2(0.5f, 0.5f);
-        column.anchoredPosition = Vector2.zero;
-        column.sizeDelta = new Vector2(Width, Height);
+        column.offsetMin = Vector2.zero;
+        column.offsetMax = Vector2.zero;
 
         // ---- personagem (coluna da direita: equipados empilhados na vertical) ----
         // A coluna da esquerda (cabecalho, atributos, + e derivados) vem do
@@ -364,15 +385,17 @@ public class InventoryColumn : MonoBehaviour
             PlaceSlotIn(rt, col * (GridCell + GridGapX), -lin * (GridCell + GridGapY), GridCell);
         }
 
-        // Mesma altura da linha do rodape da loja (82 px acima do pe).
-        Line(-998f);
+        // Rodape ancorado embaixo (mesma altura da linha da loja, 82 px acima
+        // do pe): em telas 5:4 e 16:10 o fundo estica sem deslocar o topo nem
+        // deixar o rodape solto no meio.
+        LineBottom(82f);
 
         // ---- rodape ----
-        hintText = Label("Dica", Pad, -1024f, 300f, 32f, "Clique para equipar ou guardar", 15f, TextAlignmentOptions.MidlineLeft, Muted);
-        Icon("IconeOuro", coinSprite, Width - Pad - 192f, -1028f, 24f);
-        goldText = Label("Ouro", Width - Pad - 162f, -1024f, 82f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, GoldColor);
-        Icon("IconeJoia", jewelSprite, Width - Pad - 70f, -1028f, 24f);
-        jewelText = Label("Joias", Width - Pad - 40f, -1024f, 40f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, JewelColor);
+        hintText = LabelBottom("Dica", Pad, 24f, 300f, 32f, "Clique para equipar ou guardar", 15f, TextAlignmentOptions.MidlineLeft, Muted);
+        IconBottom("IconeOuro", coinSprite, Width - Pad - 192f, 28f, 24f);
+        goldText = LabelBottom("Ouro", Width - Pad - 162f, 24f, 82f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, GoldColor);
+        IconBottom("IconeJoia", jewelSprite, Width - Pad - 70f, 28f, 24f);
+        jewelText = LabelBottom("Joias", Width - Pad - 40f, 24f, 40f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, JewelColor);
 
         // A grade e os espacos ja vieram pra Coluna: so desligo o que
         // ficou pra tras.
@@ -467,9 +490,30 @@ public class InventoryColumn : MonoBehaviour
         return rt;
     }
 
+    private RectTransform AtBottom(string nome, float x, float y, float w, float h)
+    {
+        var rt = Node(nome, column);
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(x, y);
+        rt.sizeDelta = new Vector2(w, h);
+        return rt;
+    }
+
     private TMP_Text Label(string nome, float x, float y, float w, float h, string valor, float size, TextAlignmentOptions align, Color cor)
     {
-        var t = At(nome, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+        return SetupLabel(At(nome, x, y, w, h), valor, size, align, cor);
+    }
+
+    private TMP_Text LabelBottom(string nome, float x, float y, float w, float h, string valor, float size, TextAlignmentOptions align, Color cor)
+    {
+        return SetupLabel(AtBottom(nome, x, y, w, h), valor, size, align, cor);
+    }
+
+    private TMP_Text SetupLabel(RectTransform rt, string valor, float size, TextAlignmentOptions align, Color cor)
+    {
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
         if (font != null) t.font = font;
         if (fontMaterial != null) t.fontSharedMaterial = fontMaterial;
         t.text = valor;
@@ -482,9 +526,9 @@ public class InventoryColumn : MonoBehaviour
         return t;
     }
 
-    private void Icon(string nome, Sprite sprite, float x, float y, float size)
+    private void IconBottom(string nome, Sprite sprite, float x, float y, float size)
     {
-        var i = At(nome, x, y, size, size).gameObject.AddComponent<Image>();
+        var i = AtBottom(nome, x, y, size, size).gameObject.AddComponent<Image>();
         i.sprite = sprite;
         i.preserveAspect = true;
         i.raycastTarget = false;
@@ -493,6 +537,13 @@ public class InventoryColumn : MonoBehaviour
     private void Line(float y)
     {
         var i = At("Linha", Pad, y, Width - 2f * Pad, 2f).gameObject.AddComponent<Image>();
+        i.color = LineColor;
+        i.raycastTarget = false;
+    }
+
+    private void LineBottom(float y)
+    {
+        var i = AtBottom("Linha", Pad, y, Width - 2f * Pad, 2f).gameObject.AddComponent<Image>();
         i.color = LineColor;
         i.raycastTarget = false;
     }
