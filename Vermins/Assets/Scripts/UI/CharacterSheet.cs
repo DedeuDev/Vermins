@@ -11,10 +11,13 @@ using UnityEngine.UI;
 /// debug, sem dizer o que cada um fazia nem quanto o equipamento somava.
 ///
 /// Fica no Canvas de menus do GameHUD e abre e fecha junto com o
-/// inventario do Rogger, a esquerda dele: no Update leio o IsOpen das
-/// InventoryUI da cena, que e so um bool. Com o jogo pausado (timeScale 0)
-/// ela some, porque a pausa da HUB tem o mesmo sortingOrder dos menus, e
-/// volta sozinha se o inventario continuar aberto.
+/// inventario do Rogger: no Update leio o IsOpen das InventoryUI da cena,
+/// que e so um bool. Desde 09/12 ela e a parte de cima da coluna da
+/// direita (InventoryColumn): mesma largura do inventario, encostada em
+/// cima dele, ate a margem de cima da tela. O X no alto fecha a coluna.
+/// Com o jogo pausado (timeScale 0) ela some, porque a pausa da HUB tem o
+/// mesmo sortingOrder dos menus, e volta sozinha se o inventario continuar
+/// aberto.
 ///
 /// O texto so e montado ao abrir e nos eventos (OnLevelChanged e
 /// OnEquipmentChanged). A previa do botao + so e montada quando o mouse
@@ -54,12 +57,15 @@ public class CharacterSheet : MonoBehaviour
     [SerializeField] private RectTransform preview;
     [SerializeField] private TMP_Text previewText;
 
-    [Header("Posicao")]
-    [Tooltip("Distancia entre a ficha e o inventario, na tela de 1080.")]
-    [SerializeField, Min(0f)] private float gap = 16f;
+    [Tooltip("O X no alto da coluna. Fecha a ficha e o inventario.")]
+    [SerializeField] private Button closeButton;
 
-    [Tooltip("Distancia minima da borda da tela.")]
-    [SerializeField, Min(0f)] private float margin = 16f;
+    [Header("Posicao")]
+    [Tooltip("Distancia minima da borda da tela, na tela de 1080.")]
+    [SerializeField, Min(0f)] private float margin = 24f;
+
+    [Tooltip("Distancia entre a previa do + e a coluna.")]
+    [SerializeField, Min(0f)] private float previewGap = 12f;
 
     // Cores: cinza nos rotulos e no zero, dourado no que vem do item.
     private const string MutedColor = "#B8AE9C";
@@ -82,7 +88,6 @@ public class CharacterSheet : MonoBehaviour
     private PlayerCombat combat;
 
     private InventoryUI[] inventories = new InventoryUI[0];
-    private RectTransform inventoryPanel;
     private RectTransform area;
 
     private bool showing;
@@ -137,8 +142,21 @@ public class CharacterSheet : MonoBehaviour
             trigger.triggers.Add(sair);
         }
 
+        if (closeButton != null)
+            closeButton.onClick.AddListener(CloseInventory);
+
         panel.gameObject.SetActive(false);
         preview.gameObject.SetActive(false);
+    }
+
+    /// <summary>O X: fecha o inventario, e a ficha vai junto pelo IsOpen.</summary>
+    private void CloseInventory()
+    {
+        for (int i = 0; i < inventories.Length; i++)
+        {
+            if (inventories[i] != null)
+                inventories[i].Close();
+        }
     }
 
     private void OnEnable()
@@ -161,12 +179,6 @@ public class CharacterSheet : MonoBehaviour
         // na troca de cena, entao procurar uma vez aqui basta. Na HUB sao 2
         // InventoryUI no mesmo painel, e por isso leio todas.
         inventories = FindObjectsByType<InventoryUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-
-        // O painel do inventario e o avo do espaco nas 5 cenas (o espaco
-        // fica no SlotGrid, filho do painel). Serve so pra posicao.
-        var espaco = FindFirstObjectByType<InventorySlotUI>(FindObjectsInactive.Include);
-        if (espaco != null && espaco.transform.parent != null)
-            inventoryPanel = espaco.transform.parent.parent as RectTransform;
     }
 
     private void Update()
@@ -178,6 +190,15 @@ public class CharacterSheet : MonoBehaviour
 
         if (showing && dirty)
             Refresh();
+    }
+
+    private void LateUpdate()
+    {
+        // Posiciono todo frame com a ficha aberta, depois dos Update: o
+        // CanvasScaler acerta a escala no Update dele, e o inventario muda
+        // de tamanho junto. Sao 2 conversoes de ponto, sem lixo.
+        if (showing)
+            Place();
     }
 
     private bool InventoryOpen()
@@ -407,44 +428,53 @@ public class CharacterSheet : MonoBehaviour
     }
 
     /// <summary>
-    /// A esquerda do inventario, com o topo alinhado. Se nao couber,
-    /// encosta na margem esquerda da tela.
+    /// Em cima do inventario, com a mesma largura, ate a margem de cima da
+    /// tela: as duas partes viram a coluna da direita. Sem o inventario
+    /// arrumado (antes do Start do InventoryColumn), fica no canto de cima
+    /// a direita com o tamanho do prefab.
     /// </summary>
     private void Place()
     {
         Rect r = area.rect;
-        float largura = panel.rect.width;
-        float altura = panel.rect.height;
-        panel.pivot = new Vector2(1f, 1f);
+        panel.pivot = new Vector2(1f, 0f);
 
-        float x = r.xMin + margin + largura;
-        float y = r.yMax - margin;
-
-        if (inventoryPanel != null)
+        RectTransform inv = InventoryColumn.Panel;
+        if (inv == null)
         {
-            inventoryPanel.GetWorldCorners(corners);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 topoEsquerdo);
-            x = Mathf.Max(topoEsquerdo.x - gap, x);
-            y = topoEsquerdo.y;
+            panel.pivot = new Vector2(1f, 1f);
+            panel.localPosition = new Vector3(r.xMax - margin, r.yMax - margin, 0f);
+            return;
         }
 
-        y = Mathf.Clamp(y, r.yMin + margin + altura, r.yMax - margin);
-        panel.localPosition = new Vector3(x, y, 0f);
+        inv.GetWorldCorners(corners);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 topoEsquerdo);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[2], null, out Vector2 topoDireito);
+
+        float largura = topoDireito.x - topoEsquerdo.x;
+        float altura = Mathf.Max(0f, r.yMax - margin - topoDireito.y);
+        panel.sizeDelta = new Vector2(largura, altura);
+        panel.localPosition = new Vector3(topoDireito.x, topoDireito.y, 0f);
     }
 
-    /// <summary>A direita do botao, com o topo alinhado, dentro da tela.</summary>
+    /// <summary>
+    /// A esquerda da coluna, com o topo alinhado ao botao, dentro da tela.
+    /// Na direita ela sairia da tela.
+    /// </summary>
     private void PlacePreview(RectTransform botao)
     {
         Rect r = area.rect;
         botao.GetWorldCorners(corners);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[2], null, out Vector2 direita);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 topoDoBotao);
+
+        panel.GetWorldCorners(corners);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[0], null, out Vector2 esquerdaDaColuna);
 
         float largura = preview.rect.width;
         float altura = preview.rect.height;
-        preview.pivot = new Vector2(0f, 1f);
+        preview.pivot = new Vector2(1f, 1f);
 
-        float x = Mathf.Min(direita.x + 8f, r.xMax - margin - largura);
-        float y = Mathf.Clamp(direita.y, r.yMin + margin + altura, r.yMax - margin);
+        float x = Mathf.Max(esquerdaDaColuna.x - previewGap, r.xMin + margin + largura);
+        float y = Mathf.Clamp(topoDoBotao.y, r.yMin + margin + altura, r.yMax - margin);
         preview.localPosition = new Vector3(x, y, 0f);
     }
 }

@@ -343,7 +343,9 @@ public class ItemTooltip : MonoBehaviour
 
     /// <summary>
     /// Do lado direito do espaco, com o topo alinhado. Se nao couber na
-    /// direita, vai pra esquerda; se passar de baixo da tela, sobe.
+    /// direita, vai pra esquerda; se passar de baixo da tela, sobe. Espaco
+    /// do inventario da coluna da direita abre a esquerda da coluna, pra
+    /// nao cobrir os outros espacos.
     /// </summary>
     private void Place(RectTransform espaco)
     {
@@ -356,6 +358,14 @@ public class ItemTooltip : MonoBehaviour
         float largura = box.rect.width;
         float altura = box.rect.height;
         bool cabeNaDireita = direita.x + gap + largura <= r.xMax;
+
+        RectTransform coluna = InventoryColumn.Panel;
+        if (coluna != null && espaco.IsChildOf(coluna))
+        {
+            coluna.GetWorldCorners(corners);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out esquerda);
+            cabeNaDireita = false;
+        }
 
         box.pivot = new Vector2(cabeNaDireita ? 0f : 1f, 1f);
         float x = cabeNaDireita ? direita.x + gap : esquerda.x - gap;

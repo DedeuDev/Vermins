@@ -646,8 +646,10 @@ public class PlayerDebugHUD : MonoBehaviour
     private void OnGUI()
     {
         // A loja esconde junto com o HUD, pra nenhum dos dois sair em
-        // print.
-        if (!visible)
+        // print. Com a coluna da ficha e do inventario aberta eu tambem
+        // nao desenho: o OnGUI fica por cima de toda a UI e cobria o topo
+        // da ficha, no mesmo canto de cima a direita. E so ler um bool.
+        if (!visible || InventoryColumn.IsOpen)
         {
             controlsRect = default;
             shopRect = default;
