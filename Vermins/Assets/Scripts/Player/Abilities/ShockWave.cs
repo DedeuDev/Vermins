@@ -52,6 +52,9 @@ public class ShockWave : DelayedAbility
 
     public override float CastTime => castTime;
 
+    // Pra onde a onda vai, guardado no aperto (ver Activate).
+    private Vector3 aimDirection;
+
     // O primeiro golpe do combo: um golpe reto, de cima pra baixo, sem
     // levantar a espada como o final.
     public override int AttackClip => 0;
@@ -66,10 +69,31 @@ public class ShockWave : DelayedAbility
 
     protected override bool CanActivate(Vector3 point) => projectilePrefab != null;
 
+    /// <summary>
+    /// Guardo a direcao no aperto, de onde o lobo estava. A onda so sai
+    /// 0,29 s depois e, com o gesto movel, o lobo segue andando: medindo do
+    /// peito na hora do impacto, um clique a menos de ~1 m ficava pra tras
+    /// e a onda saia a 180 graus (medi em 09/12), e um clique a 0,5 m dava
+    /// vetor zero e mandava a onda pro +Z do mundo. A base ja virou o lobo
+    /// pro clique, ou deixou como estava com o mouse em cima dele, e segura
+    /// o giro, entao a frente dele agora e a direcao certa nos dois casos.
+    /// Achato o Y pra onda ir reta, na altura do peito.
+    /// </summary>
+    protected override bool Activate(Vector3 point)
+    {
+        if (!base.Activate(point))
+            return false;
+
+        Vector3 frente = transform.forward;
+        frente.y = 0f;
+        aimDirection = frente.normalized;
+        return true;
+    }
+
     protected override void Impact(Vector3 point)
     {
-        Vector3 origem = transform.position + transform.forward * spawnForward;
-        Vector3 direcao = AimDirection(origem, point);
+        Vector3 direcao = aimDirection;
+        Vector3 origem = transform.position + direcao * spawnForward;
 
         bool critico = Random.value < combat.CritChance;
         float dano = weapon.Damage * damageMultiplier * (critico ? combat.CritMultiplier : 1f);
@@ -97,18 +121,5 @@ public class ShockWave : DelayedAbility
 
         if (NavMesh.Raycast(chao.position, fim, out NavMeshHit borda, NavMesh.AllAreas))
             onda.LimitRange(borda.distance - spawnForward);
-    }
-
-    /// <summary>
-    /// Pra onde a onda vai, saindo de origem (no peito) com o mouse no
-    /// ponto do chao. O Projectile normaliza; a direcao zerada vira frente.
-    /// </summary>
-    private Vector3 AimDirection(Vector3 origem, Vector3 pontoNoChao)
-    {
-        // Mirei reto, na altura do peito: o ponto do mouse e do chao, e
-        // mirar nele fazia a bola descer e bater no chao antes do inimigo.
-        Vector3 direcao = pontoNoChao - origem;
-        direcao.y = 0f;
-        return direcao;
     }
 }
