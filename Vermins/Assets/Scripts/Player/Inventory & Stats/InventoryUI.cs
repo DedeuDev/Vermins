@@ -10,6 +10,7 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private Transform slotGrid;
 
     private InventorySlotUI[] slots;
+    public bool IsOpen => inventoryPanel != null && inventoryPanel.activeSelf; // Ian: a ficha do personagem abre e fecha junto
 
     private void Start()
     {
