@@ -25,7 +25,7 @@ using UnityEngine.UI;
 /// numero que aparece muda (CachedText), e o SetText do TextMeshPro com
 /// numero escreve direto no buffer dele, sem criar string. Isso vale na
 /// build: no editor o TMP monta uma string a cada SetText pra mostrar no
-/// Inspector (o trecho e #if UNITY_EDITOR). Medi 82 a 143 bytes por troca
+/// Inspector (o trecho e #if UNITY_EDITOR). Medi 68 a 140 bytes por troca
 /// de texto no editor; parado, 0.
 ///
 /// Sem GraphicRaycaster e com o raycastTarget desligado em tudo: o
