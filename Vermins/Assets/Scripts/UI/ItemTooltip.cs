@@ -62,6 +62,7 @@ public class ItemTooltip : MonoBehaviour
     private readonly Vector3[] corners = new Vector3[4];
 
     private RectTransform area;
+    private Canvas hudCanvas;
     private ItemSlotHover shown;
 
     // Comeca sujo: a primeira pintura das molduras espera o primeiro
@@ -78,6 +79,8 @@ public class ItemTooltip : MonoBehaviour
         if (shop == null) shop = GetComponentInParent<HubShop>();
 
         area = box != null ? box.parent as RectTransform : null;
+        var c = GetComponentInParent<Canvas>();
+        hudCanvas = c != null ? c.rootCanvas : null;
 
         if (box == null || nameText == null || bodyText == null || area == null)
         {
@@ -344,6 +347,19 @@ public class ItemTooltip : MonoBehaviour
     }
 
     /// <summary>
+    /// Converte pixels de tela para coordenadas locais da area usando so o
+    /// scaleFactor do Canvas do GameHUD. Nao uso ScreenPointToLocalPointInRectangle
+    /// porque o GameHUD e filho do Player: enquanto o lobo gira, a matriz de
+    /// mundo da area fica suja ate o Canvas desenhar.
+    /// </summary>
+    private Vector2 ScreenToArea(Vector2 screenPos)
+    {
+        float scale = hudCanvas != null && hudCanvas.scaleFactor > 0f ? hudCanvas.scaleFactor : 1f;
+        Rect r = area.rect;
+        return new Vector2(r.xMin + screenPos.x / scale, r.yMin + screenPos.y / scale);
+    }
+
+    /// <summary>
     /// Do lado direito do espaco, com o topo alinhado. Se nao couber na
     /// direita, vai pra esquerda; se passar de baixo da tela, sobe. Espaco
     /// do inventario da coluna da direita abre a esquerda da coluna, pra
@@ -351,10 +367,11 @@ public class ItemTooltip : MonoBehaviour
     /// </summary>
     private void Place(RectTransform espaco)
     {
-        // O inventario e Canvas Overlay: os cantos ja estao em pixels da tela.
+        // O inventario fica num Canvas Overlay proprio da cena (nao gira com o
+        // Player), entao os cantos dele ja estao em pixels de tela.
         espaco.GetWorldCorners(corners);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[2], null, out Vector2 direita);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 esquerda);
+        Vector2 direita = ScreenToArea(corners[2]);
+        Vector2 esquerda = ScreenToArea(corners[1]);
 
         Rect r = area.rect;
         float largura = box.rect.width;
@@ -364,8 +381,7 @@ public class ItemTooltip : MonoBehaviour
         RectTransform coluna = InventoryColumn.Panel;
         if (coluna != null && espaco.IsChildOf(coluna))
         {
-            coluna.GetWorldCorners(corners);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out esquerda);
+            esquerda.x = r.xMax - InventoryColumn.Width;
             cabeNaDireita = false;
         }
 

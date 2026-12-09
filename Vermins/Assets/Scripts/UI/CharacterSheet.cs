@@ -81,7 +81,6 @@ public class CharacterSheet : MonoBehaviour
     private static readonly string[] StatHints = { "mais dano por golpe", "golpe mais rápido", "mais vida máxima (não cura)" };
 
     private readonly StringBuilder text = new StringBuilder(128);
-    private readonly Vector3[] corners = new Vector3[4];
 
     private CharacterLevel level;
     private CharacterAttributes attributes;
@@ -148,6 +147,7 @@ public class CharacterSheet : MonoBehaviour
         if (closeButton != null)
             closeButton.onClick.AddListener(CloseInventory);
 
+        Place();
         panel.gameObject.SetActive(false);
         preview.gameObject.SetActive(false);
     }
@@ -193,15 +193,6 @@ public class CharacterSheet : MonoBehaviour
 
         if (showing && dirty)
             Refresh();
-    }
-
-    private void LateUpdate()
-    {
-        // Posiciono todo frame com a ficha aberta, depois dos Update: o
-        // CanvasScaler acerta a escala no Update dele, e o inventario muda
-        // de tamanho junto. Sao 2 conversoes de ponto, sem lixo.
-        if (showing)
-            Place();
     }
 
     private bool InventoryOpen()
@@ -431,51 +422,49 @@ public class CharacterSheet : MonoBehaviour
     }
 
     /// <summary>
-    /// Sobreposto ao topo da janela unica da direita (InventoryColumn.Panel),
-    /// com a mesma largura e altura SheetHeight, sem fundo nem moldura propria.
-    /// Sem o inventario arrumado, fica colado no canto de cima a direita.
+    /// Colada no canto de cima a direita so por ancora, no proprio Canvas do
+    /// GameHUD. Antes eu convertia os cantos do inventario todo LateUpdate com
+    /// ScreenPointToLocalPointInRectangle, mas o GameHUD e filho do Player e
+    /// herda o giro do lobo ate o Canvas desenhar, fazendo a ficha pular.
     /// </summary>
     private void Place()
     {
-        Rect r = area.rect;
+        panel.anchorMin = new Vector2(1f, 1f);
+        panel.anchorMax = new Vector2(1f, 1f);
         panel.pivot = new Vector2(1f, 1f);
-
-        RectTransform inv = InventoryColumn.Panel;
-        if (inv == null)
-        {
-            panel.sizeDelta = new Vector2(InventoryColumn.Width, InventoryColumn.SheetHeight);
-            panel.localPosition = new Vector3(r.xMax, r.yMax, 0f);
-            return;
-        }
-
-        inv.GetWorldCorners(corners);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 topoEsquerdo);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[2], null, out Vector2 topoDireito);
-
-        float largura = topoDireito.x - topoEsquerdo.x;
-        panel.sizeDelta = new Vector2(largura, InventoryColumn.SheetHeight);
-        panel.localPosition = new Vector3(topoDireito.x, topoDireito.y, 0f);
+        panel.anchoredPosition = Vector2.zero;
+        panel.sizeDelta = new Vector2(InventoryColumn.Width, InventoryColumn.SheetHeight);
     }
 
     /// <summary>
-    /// A esquerda da coluna, com o topo alinhado ao botao, dentro da tela.
-    /// Na direita ela sairia da tela.
+    /// A esquerda da janela unica, com o topo alinhado ao botao +, dentro da
+    /// tela. Tudo em coordenadas locais da area, sem GetWorldCorners nem
+    /// ScreenPointToLocalPointInRectangle, pra nao depender da matriz de mundo
+    /// suja do GameHUD enquanto o lobo gira.
     /// </summary>
     private void PlacePreview(RectTransform botao)
     {
         Rect r = area.rect;
-        botao.GetWorldCorners(corners);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[1], null, out Vector2 topoDoBotao);
 
-        panel.GetWorldCorners(corners);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[0], null, out Vector2 esquerdaDaColuna);
+        float topoNoPainel = botao.rect.yMax;
+        Transform t = botao;
+        while (t != null && t != panel)
+        {
+            topoNoPainel += t.localPosition.y;
+            t = t.parent;
+        }
+
+        // O pivot do panel e (1,1) ancorado em (1,1), entao y=0 dele coincide
+        // com r.yMax da area e a borda esquerda da janela fica em r.xMax - Width.
+        float topoDoBotao = r.yMax + topoNoPainel;
+        float esquerdaDaColuna = r.xMax - InventoryColumn.Width;
 
         float largura = preview.rect.width;
         float altura = preview.rect.height;
         preview.pivot = new Vector2(1f, 1f);
 
-        float x = Mathf.Max(esquerdaDaColuna.x - previewGap, r.xMin + margin + largura);
-        float y = Mathf.Clamp(topoDoBotao.y, r.yMin + margin + altura, r.yMax - margin);
+        float x = Mathf.Max(esquerdaDaColuna - previewGap, r.xMin + margin + largura);
+        float y = Mathf.Clamp(topoDoBotao, r.yMin + margin + altura, r.yMax - margin);
         preview.localPosition = new Vector3(x, y, 0f);
     }
 }
