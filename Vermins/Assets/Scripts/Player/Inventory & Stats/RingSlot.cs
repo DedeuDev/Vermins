@@ -59,6 +59,7 @@ public class RingSlotUI : MonoBehaviour
     // Desequipa o anel e tenta guardá-lo na mochila.
     private void OnRingSlotClicked()
     {
+        if (ShopPanel.SelectEquipped(EquipmentSlot.Ring)) return; // Ian: com a loja aberta o clique so escolhe o item pra vender
         if (inventory == null)
             return;
 

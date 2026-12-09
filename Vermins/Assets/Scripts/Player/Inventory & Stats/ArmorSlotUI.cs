@@ -59,6 +59,7 @@ public class ArmorSlotUI : MonoBehaviour
     // Desequipa a armadura e tenta guardá-la na mochila.
     private void OnArmorSlotClicked()
     {
+        if (ShopPanel.SelectEquipped(EquipmentSlot.Armor)) return; // Ian: com a loja aberta o clique so escolhe o item pra vender
         if (inventory == null)
             return;
 

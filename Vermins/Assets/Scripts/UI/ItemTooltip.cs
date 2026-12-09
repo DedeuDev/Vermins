@@ -143,7 +143,9 @@ public class ItemTooltip : MonoBehaviour
 
     /// <summary>
     /// Poe o mouse em cima e a moldura num espaco da mochila com indice
-    /// fixo. A loja usa pra grade dela. Devolve o ItemSlotHover criado.
+    /// fixo. Era da grade da loja, que saiu em 09/12 (a loja escolhe no
+    /// proprio inventario); ficou pra um espaco fora do inventario da cena.
+    /// Devolve o ItemSlotHover criado.
     /// </summary>
     public ItemSlotHover RegisterBackpackSlot(GameObject espaco, int indice)
     {

@@ -55,6 +55,7 @@ public class WeaponSlotUI : MonoBehaviour
 
     private void OnWeaponSlotClicked()
     {
+        if (ShopPanel.SelectEquipped(EquipmentSlot.Weapon)) return; // Ian: com a loja aberta o clique so escolhe o item pra vender
         if (inventory == null)
             return;
 

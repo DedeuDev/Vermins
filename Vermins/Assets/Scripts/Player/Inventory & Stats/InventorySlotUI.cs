@@ -68,6 +68,7 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     private void OnSlotClicked()
     {
+        if (ShopPanel.SelectBackpack(slotIndex)) return; // Ian: com a loja aberta o clique so escolhe o item pra vender
         if (inventory == null || draggedSlot != null)
             return;
 

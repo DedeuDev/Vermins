@@ -11,7 +11,8 @@ public class InventoryUI : MonoBehaviour
 
     private InventorySlotUI[] slots;
     public bool IsOpen => inventoryPanel != null && inventoryPanel.activeSelf; // Ian: a ficha do personagem abre e fecha junto
-    public void Close() { if (inventoryPanel != null) inventoryPanel.SetActive(false); } // Ian: a loja fecha o inventario ao abrir (os dois ficam no centro)
+    public void Close() { if (inventoryPanel != null) inventoryPanel.SetActive(false); } // Ian: o X da coluna e a loja fecham o inventario
+    public void Open() { if (inventoryPanel != null) inventoryPanel.SetActive(true); } // Ian: a loja abre o inventario junto, na coluna da direita
 
     private void Start()
     {
