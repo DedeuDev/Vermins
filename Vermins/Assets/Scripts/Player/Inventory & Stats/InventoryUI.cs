@@ -15,6 +15,7 @@ public class InventoryUI : MonoBehaviour
 
     private void Start()
     {
+        EscapeClose.Watch(inventoryPanel, Close); // Ian: o Esc fecha o inventario sem abrir a pausa
         if (inventory == null)
         {
             GameObject player = GameObject.FindGameObjectWithTag("Player");

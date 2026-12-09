@@ -132,6 +132,8 @@ public class ShopPanel : MonoBehaviour
             backpackSlots[i].onClick.AddListener(() => Select(indice));
         }
 
+        // O Esc fecha so a loja; a pausa so abre no Esc seguinte.
+        EscapeClose.Watch(panel, Close);
         panel.SetActive(false);
     }
 

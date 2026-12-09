@@ -47,6 +47,8 @@ public class DialogueUI : MonoBehaviour
             );
         }
 
+        EscapeClose.Watch(dialoguePanel, HideDialogue); // Ian: o Esc faz o mesmo que o fechar, sem abrir a pausa
+
         HideDialogue();
     }
 

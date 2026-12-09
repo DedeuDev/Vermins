@@ -83,6 +83,8 @@ public class DungeonSelectionUI : MonoBehaviour
 
         RegisterButtons();
 
+        EscapeClose.Watch(selectionPanel, Close); // Ian: o Esc faz o mesmo que o fechar, sem abrir a pausa
+
         Close();
     }
 

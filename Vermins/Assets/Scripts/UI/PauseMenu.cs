@@ -15,6 +15,11 @@ public class PauseMenu : MonoBehaviour
 
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
+            // Ian: sem pausa nem opcoes na tela, o Esc fecha primeiro a tela de
+            // cima (loja, inventario, dialogo, escolha da dungeon) e nao pausa.
+            if (!pauseMenu.activeSelf && (optionsMenu == null || !optionsMenu.activeSelf) && EscapeClose.CloseTop())
+                return;
+
             // o optionsMenu nao existe na cena da dungeon, so na do menu principal.
             // sem essa checagem o ESC estourava aqui e o menu de pausa nunca abria.
             if (optionsMenu != null && optionsMenu.activeSelf)

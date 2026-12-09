@@ -11,6 +11,8 @@ public sealed class SandboxPauseMenu : MonoBehaviour
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+        // O Esc fecha antes a tela de cima (EscapeClose); so pausa sem nenhuma aberta.
+        if (!panel.activeSelf && EscapeClose.CloseTop()) return;
         if (panel.activeSelf) Resume();
         else
         {
