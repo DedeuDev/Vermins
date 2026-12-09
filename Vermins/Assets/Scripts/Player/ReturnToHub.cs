@@ -26,6 +26,7 @@ public class ReturnToHub : MonoBehaviour
     private PlayerCombat combat;
     private Dodge dodge;
     private Ability[] abilities;
+    private PlayerInteractor interactor;
     private InputSystem_Actions input;
 
     private float lastCombatTime = -100f;
@@ -55,6 +56,7 @@ public class ReturnToHub : MonoBehaviour
         combat = GetComponent<PlayerCombat>();
         dodge = GetComponent<Dodge>();
         abilities = GetComponents<Ability>();
+        interactor = GetComponent<PlayerInteractor>();
         input = new InputSystem_Actions();
     }
 
@@ -145,7 +147,14 @@ public class ReturnToHub : MonoBehaviour
 
         if (isChanneling)
         {
-            if (Time.time >= channelStartTime + channelDuration)
+            // Clicar num inimigo ou bau vai pelo motor.Chase, que nao passa
+            // pelo OnMoveOrdered: medi a canalizacao seguindo com o lobo
+            // correndo atras do boneco. Andando ou com alvo, cancelo.
+            if ((motor != null && motor.IsMoving) || (combat != null && combat.HasTarget))
+            {
+                CancelChannel();
+            }
+            else if (Time.time >= channelStartTime + channelDuration)
             {
                 isChanneling = false;
                 ExecuteTeleport();
@@ -170,7 +179,26 @@ public class ReturnToHub : MonoBehaviour
             return;
         }
 
+        // Rolando ou no gesto de uma habilidade, ignoro o T. O OnDodged e o
+        // OnUsed ja tinham passado, e a canalizacao corria junto.
+        if (IsBusy())
+            return;
+
         StartChannel();
+    }
+
+    private bool IsBusy()
+    {
+        if (dodge != null && dodge.IsDodging)
+            return true;
+
+        for (int i = 0; i < abilities.Length; i++)
+        {
+            if (abilities[i] != null && abilities[i].IsCasting)
+                return true;
+        }
+
+        return false;
     }
 
     private void StartChannel()
@@ -180,6 +208,12 @@ public class ReturnToHub : MonoBehaviour
 
         if (combat != null)
             combat.ClearTarget();
+
+        // Sem isto o bau ou a escada clicados de longe abriam na hora: o
+        // motor.Stop deixa o lobo parado, e a menos de 4 m o PlayerInteractor
+        // interage.
+        if (interactor != null)
+            interactor.ClearTarget();
 
         if (motor != null)
             motor.Stop();
@@ -209,6 +243,9 @@ public class ReturnToHub : MonoBehaviour
     private void HandleAttackHit(Health target, float damage)
     {
         lastCombatTime = Time.time;
+        // Uma onda de choque em voo pode acertar depois do T.
+        if (isChanneling)
+            CancelChannel();
     }
 
     private void HandleMoveOrdered(Vector3 destination)
