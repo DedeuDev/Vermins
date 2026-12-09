@@ -11,6 +11,7 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     [SerializeField] private Button slotButton;
 
     private int slotIndex;
+    public int SlotIndex => slotIndex; // Ian: a caixa de detalhe do item le o indice do espaco
 
     // Guarda o slot de origem durante o arraste.
     private InventorySlotUI draggedSlot;
