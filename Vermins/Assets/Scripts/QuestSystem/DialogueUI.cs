@@ -83,6 +83,8 @@ public class DialogueUI : MonoBehaviour
                 text;
         }
 
+        while (EscapeClose.CloseTop()) { } // Ian: fecha inventario e loja para nao cobrirem o dialogo
+
         dialoguePanel.SetActive(
             true
         );

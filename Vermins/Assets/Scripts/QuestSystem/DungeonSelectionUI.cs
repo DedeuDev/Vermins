@@ -142,6 +142,8 @@ public class DungeonSelectionUI : MonoBehaviour
 
         RefreshDungeonButtons();
 
+        while (EscapeClose.CloseTop()) { } // Ian: fecha inventario e loja para nao cobrirem a escolha da dungeon
+
         selectionPanel.SetActive(
             true
         );
