@@ -10,11 +10,14 @@ using UnityEngine.UI;
 /// Antes os pontos so dava pra gastar nos botoes +P +C +V do painel de
 /// debug, sem dizer o que cada um fazia nem quanto o equipamento somava.
 ///
-/// Fica no Canvas de menus do GameHUD e abre e fecha junto com o
-/// inventario do Rogger: no Update leio o IsOpen das InventoryUI da cena,
-/// que e so um bool. Desde 09/12 ela e a parte de cima da coluna da
-/// direita (InventoryColumn): mesma largura do inventario, encostada em
-/// cima dele, ate a margem de cima da tela. O X no alto fecha a coluna.
+/// Fica no Canvas de menus do GameHUD (sortingOrder 2, acima do Canvas do
+/// inventario) e abre e fecha junto com o inventario do Rogger: no Update
+/// leio o IsOpen das InventoryUI da cena, que e so um bool. Desde 09/12
+/// (Etapa 3) ela desenha sem fundo proprio por cima da parte superior da
+/// janela unica da direita (InventoryColumn, 560x1080 colada na borda
+/// direita): cabecalho no topo, atributos na coluna da esquerda, e os
+/// equipados do InventoryColumn ficam na coluna da direita, recebendo
+/// clique porque o Painel da ficha nao tem raycast. O X no alto fecha tudo.
 /// Com o jogo pausado (timeScale 0) ela some, porque a pausa da HUB tem o
 /// mesmo sortingOrder dos menus, e volta sozinha se o inventario continuar
 /// aberto.
@@ -32,7 +35,7 @@ using UnityEngine.UI;
 public class CharacterSheet : MonoBehaviour
 {
     [Header("Ficha")]
-    [Tooltip("O painel_personagem. Liga e desliga junto com o inventario.")]
+    [Tooltip("O container transparente da ficha, sobreposto ao topo da janela unica da direita.")]
     [SerializeField] private RectTransform panel;
 
     [SerializeField] private TMP_Text levelText;
@@ -428,21 +431,20 @@ public class CharacterSheet : MonoBehaviour
     }
 
     /// <summary>
-    /// Em cima do inventario, com a mesma largura, ate a margem de cima da
-    /// tela: as duas partes viram a coluna da direita. Sem o inventario
-    /// arrumado (antes do Start do InventoryColumn), fica no canto de cima
-    /// a direita com o tamanho do prefab.
+    /// Sobreposto ao topo da janela unica da direita (InventoryColumn.Panel),
+    /// com a mesma largura e altura SheetHeight, sem fundo nem moldura propria.
+    /// Sem o inventario arrumado, fica colado no canto de cima a direita.
     /// </summary>
     private void Place()
     {
         Rect r = area.rect;
-        panel.pivot = new Vector2(1f, 0f);
+        panel.pivot = new Vector2(1f, 1f);
 
         RectTransform inv = InventoryColumn.Panel;
         if (inv == null)
         {
-            panel.pivot = new Vector2(1f, 1f);
-            panel.localPosition = new Vector3(r.xMax - margin, r.yMax - margin, 0f);
+            panel.sizeDelta = new Vector2(InventoryColumn.Width, InventoryColumn.SheetHeight);
+            panel.localPosition = new Vector3(r.xMax, r.yMax, 0f);
             return;
         }
 
@@ -451,8 +453,7 @@ public class CharacterSheet : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(area, corners[2], null, out Vector2 topoDireito);
 
         float largura = topoDireito.x - topoEsquerdo.x;
-        float altura = Mathf.Max(0f, r.yMax - margin - topoDireito.y);
-        panel.sizeDelta = new Vector2(largura, altura);
+        panel.sizeDelta = new Vector2(largura, InventoryColumn.SheetHeight);
         panel.localPosition = new Vector3(topoDireito.x, topoDireito.y, 0f);
     }
 

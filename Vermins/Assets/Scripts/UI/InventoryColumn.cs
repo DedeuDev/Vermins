@@ -5,44 +5,52 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Arquivo do Ian. Poe o inventario do Rogger na coluna da direita, como
-/// no Diablo 4 e no Path of Exile 2: a ficha em cima (CharacterSheet) e o
-/// inventario embaixo, os dois com a mesma largura, colados na borda
-/// direita, e o meio da tela livre pro lobo. Antes o inventario abria no
-/// centro, por cima do lobo, num painel cinza sem a arte do Eduardo.
+/// Arquivo do Ian. Poe a ficha, o equipamento e o inventario do Rogger
+/// numa janela unica colada na borda direita (560x1080 sem margem), como
+/// no Diablo 4 e no Path of Exile 2, com o meio da tela livre pro lobo.
+/// Antes o inventario abria no centro e, na Etapa 1, ficha e inventario
+/// eram duas caixas empilhadas com margem de 24.
 ///
 /// O inventario e de cada cena (HUB, as 3 dungeons e a Sandbox), e a
 /// Sandbox tem outro desenho. Em vez de salvar as 5 cenas, arrumo em
 /// runtime, uma vez no Start: troco o sprite do painel pelo
-/// painel_inventario, ponho uma caixa "Coluna" dentro dele e passo pra ela
-/// os 3 espacos do equipamento e a grade da mochila, nas posicoes novas.
-/// O resto que era do painel (a secao do equipamento, o titulo e a dica
-/// da Sandbox) eu desligo. Os objetos continuam no mesmo Canvas: o
-/// arraste do Rogger guarda o Canvas no Setup.
+/// painel_inventario (o unico fundo da janela inteira), ponho uma caixa
+/// "Coluna" de 560x1080 dentro dele e passo pra ela os 3 espacos do
+/// equipamento (empilhados na vertical, a direita da ficha) e a grade 4x3
+/// da mochila (celulas de 116 pra ocupar a largura). A ficha (CharacterSheet,
+/// no Canvas de menus acima deste) desenha sem fundo proprio por cima da
+/// parte de cima da janela. O resto que era do painel eu desligo. Os
+/// objetos continuam no mesmo Canvas: o arraste do Rogger guarda o Canvas
+/// no Setup.
 ///
-/// Tudo e medido na tela de 1080 do GameHUD (largura 472, altura 606,
-/// margem 24). O Canvas do inventario e outro, entao multiplico pela razao
-/// entre os dois fatores de escala, e a Coluna leva a mesma escala: assim
-/// a ficha, que fica no Canvas do GameHUD, encosta certinho em cima.
+/// Tudo e medido na tela de 1080 do GameHUD (largura 560, altura 1080,
+/// sem margem). O Canvas do inventario e outro, entao multiplico pela razao
+/// entre os dois fatores de escala, e a Coluna leva a mesma escala.
 ///
 /// Os textos (contas, ouro e joias) so sao remontados nos eventos, com o
 /// inventario aberto. No LateUpdate so entra conferir se a escala mudou.
 /// </summary>
 public class InventoryColumn : MonoBehaviour
 {
-    /// <summary>Largura da coluna, na tela de 1080.</summary>
-    public const float Width = 472f;
+    /// <summary>Largura da janela unica da direita, na tela de 1080.</summary>
+    public const float Width = 560f;
 
-    /// <summary>Altura da parte do inventario, na tela de 1080.</summary>
-    public const float Height = 606f;
+    /// <summary>Altura da janela unica da direita, na tela de 1080.</summary>
+    public const float Height = 1080f;
 
-    /// <summary>Distancia da coluna ate a borda da tela.</summary>
-    public const float Margin = 24f;
+    /// <summary>Altura da parte superior (cabecalho + ficha/equipados), na tela de 1080.</summary>
+    public const float SheetHeight = 486f;
+
+    /// <summary>Distancia da janela ate a borda da tela (colada, sem margem).</summary>
+    public const float Margin = 0f;
 
     private const float Pad = 24f;
-    private const float Cell = 88f;
-    private const float GridGapX = 24f;
-    private const float GridGapY = 16f;
+    private const float EquipColumnX = 396f;
+    private const float EquipColumnWidth = 140f;
+    private const float EquipCell = 88f;
+    private const float GridCell = 116f;
+    private const float GridGapX = 16f;
+    private const float GridGapY = 24f;
     private const float IconInset = 8f;
 
     [Header("Arte do Eduardo")]
@@ -211,7 +219,7 @@ public class InventoryColumn : MonoBehaviour
         return p > 0f ? hudCanvas.scaleFactor / p : 1f;
     }
 
-    /// <summary>Tamanho e lugar do painel, no Canvas dele.</summary>
+    /// <summary>Tamanho e lugar do painel, colado na borda direita e da altura da tela.</summary>
     private void Apply()
     {
         float k = ScaleRatio();
@@ -219,10 +227,10 @@ public class InventoryColumn : MonoBehaviour
 
         panel.localScale = Vector3.one;
         panel.anchorMin = new Vector2(1f, 0f);
-        panel.anchorMax = new Vector2(1f, 0f);
-        panel.pivot = new Vector2(1f, 0f);
-        panel.anchoredPosition = new Vector2(-Margin * k, Margin * k);
-        panel.sizeDelta = new Vector2(Width * k, Height * k);
+        panel.anchorMax = new Vector2(1f, 1f);
+        panel.pivot = new Vector2(1f, 0.5f);
+        panel.offsetMin = new Vector2(-Width * k, 0f);
+        panel.offsetMax = Vector2.zero;
 
         column.localScale = new Vector3(k, k, 1f);
     }
@@ -290,9 +298,13 @@ public class InventoryColumn : MonoBehaviour
         column.anchoredPosition = Vector2.zero;
         column.sizeDelta = new Vector2(Width, Height);
 
-        // ---- equipado ----
-        Label("RotuloEquipado", Pad, -18f, 200f, 24f, "Equipado", 17f, TextAlignmentOptions.MidlineLeft, Muted);
-        equippedCount = Label("ContaEquipado", Width - Pad - 100f, -18f, 100f, 24f, "0/3", 17f, TextAlignmentOptions.MidlineRight, Muted);
+        // ---- personagem (coluna da direita: equipados empilhados na vertical) ----
+        // A coluna da esquerda (cabecalho, atributos, + e derivados) vem do
+        // CharacterSheet, desenhado por cima sem fundo proprio.
+        VerticalLine(380f, -76f, 392f);
+
+        Label("RotuloEquipado", EquipColumnX, -76f, 96f, 22f, "Equipado", 15f, TextAlignmentOptions.MidlineLeft, Muted);
+        equippedCount = Label("ContaEquipado", EquipColumnX + 96f, -76f, 44f, 22f, "0/3", 15f, TextAlignmentOptions.MidlineRight, Muted);
 
         var equipados = new RectTransform[3];
         var w = panel.GetComponentInChildren<WeaponSlotUI>(true);
@@ -302,14 +314,14 @@ public class InventoryColumn : MonoBehaviour
         equipados[1] = a != null ? (RectTransform)a.transform : null;
         equipados[2] = r != null ? (RectTransform)r.transform : null;
 
-        float passo = (Width - 2f * Pad) / 3f;
+        float slotX = EquipColumnX + (EquipColumnWidth - EquipCell) * 0.5f;
         for (int i = 0; i < 3; i++)
         {
-            float x = Pad + passo * (i + 0.5f) - Cell * 0.5f;
+            float y = -108f - i * 124f;
             RectTransform espaco = equipados[i];
 
             // A Sandbox so tem a arma: no lugar dos outros ponho um espaco
-            // vazio, pra coluna ficar igual a do jogo.
+            // vazio, pra janela ficar igual a do jogo.
             if (espaco == null)
             {
                 espaco = Node(SlotNames[i] + "Vazio", column);
@@ -318,23 +330,23 @@ public class InventoryColumn : MonoBehaviour
                 fundo.raycastTarget = false;
             }
 
-            PlaceSlot(espaco, x, -48f);
-            Label("Nome" + SlotNames[i], x - 15f, -48f - Cell - 4f, Cell + 30f, 22f, SlotNames[i], 15f, TextAlignmentOptions.Midline, Muted);
+            PlaceSlot(espaco, slotX, y, EquipCell);
+            Label("Nome" + SlotNames[i], EquipColumnX, y - EquipCell - 4f, EquipColumnWidth, 20f, SlotNames[i], 15f, TextAlignmentOptions.Midline, Muted);
         }
 
-        Line(-186f);
+        Line(-SheetHeight);
 
         // ---- mochila ----
-        Label("RotuloMochila", Pad, -198f, 200f, 24f, "Mochila", 17f, TextAlignmentOptions.MidlineLeft, Muted);
-        backpackCount = Label("ContaMochila", Width - Pad - 100f, -198f, 100f, 24f, "0/12", 17f, TextAlignmentOptions.MidlineRight, Muted);
+        Label("RotuloMochila", Pad, -504f, 200f, 26f, "Mochila", 18f, TextAlignmentOptions.MidlineLeft, Muted);
+        backpackCount = Label("ContaMochila", Width - Pad - 100f, -504f, 100f, 26f, "0/12", 18f, TextAlignmentOptions.MidlineRight, Muted);
 
         grid.SetParent(column, false);
         grid.localScale = Vector3.one;
         grid.anchorMin = new Vector2(0f, 1f);
         grid.anchorMax = new Vector2(0f, 1f);
         grid.pivot = new Vector2(0f, 1f);
-        grid.anchoredPosition = new Vector2(Pad, -230f);
-        grid.sizeDelta = new Vector2(4f * Cell + 3f * GridGapX, 3f * Cell + 2f * GridGapY);
+        grid.anchoredPosition = new Vector2(Pad, -556f);
+        grid.sizeDelta = new Vector2(4f * GridCell + 3f * GridGapX, 3f * GridCell + 2f * GridGapY);
 
         // O Rogger usa GridLayoutGroup nas 4 cenas; a Sandbox poe na mao.
         // Desligo o layout e ponho cada espaco no lugar, na ordem da
@@ -349,17 +361,18 @@ public class InventoryColumn : MonoBehaviour
             int lin = i / 4;
             var rt = (RectTransform)espacos[i].transform;
             rt.SetParent(grid, false);
-            PlaceSlotIn(rt, col * (Cell + GridGapX), -lin * (Cell + GridGapY));
+            PlaceSlotIn(rt, col * (GridCell + GridGapX), -lin * (GridCell + GridGapY), GridCell);
         }
 
-        Line(-544f);
+        // Mesma altura da linha do rodape da loja (82 px acima do pe).
+        Line(-998f);
 
         // ---- rodape ----
-        hintText = Label("Dica", Pad, -556f, 230f, 32f, "Clique para equipar ou guardar", 15f, TextAlignmentOptions.MidlineLeft, Muted);
-        Icon("IconeOuro", coinSprite, Width - Pad - 172f, -560f, 24f);
-        goldText = Label("Ouro", Width - Pad - 144f, -556f, 76f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, GoldColor);
-        Icon("IconeJoia", jewelSprite, Width - Pad - 62f, -560f, 24f);
-        jewelText = Label("Joias", Width - Pad - 34f, -556f, 34f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, JewelColor);
+        hintText = Label("Dica", Pad, -1024f, 300f, 32f, "Clique para equipar ou guardar", 15f, TextAlignmentOptions.MidlineLeft, Muted);
+        Icon("IconeOuro", coinSprite, Width - Pad - 192f, -1028f, 24f);
+        goldText = Label("Ouro", Width - Pad - 162f, -1024f, 82f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, GoldColor);
+        Icon("IconeJoia", jewelSprite, Width - Pad - 70f, -1028f, 24f);
+        jewelText = Label("Joias", Width - Pad - 40f, -1024f, 40f, 32f, "0", 19f, TextAlignmentOptions.MidlineLeft, JewelColor);
 
         // A grade e os espacos ja vieram pra Coluna: so desligo o que
         // ficou pra tras.
@@ -372,24 +385,24 @@ public class InventoryColumn : MonoBehaviour
         column.SetAsLastSibling();
     }
 
-    private void PlaceSlot(RectTransform espaco, float x, float y)
+    private void PlaceSlot(RectTransform espaco, float x, float y, float tamanho)
     {
         espaco.SetParent(column, false);
-        PlaceSlotIn(espaco, x, y);
+        PlaceSlotIn(espaco, x, y, tamanho);
     }
 
     /// <summary>
-    /// Espaco de 88 com o fundo do Eduardo e o icone 8 px pra dentro. Texto
+    /// Espaco com o fundo do Eduardo e o icone 8 px pra dentro. Texto
     /// dentro do espaco (o numero da Sandbox) some.
     /// </summary>
-    private void PlaceSlotIn(RectTransform espaco, float x, float y)
+    private void PlaceSlotIn(RectTransform espaco, float x, float y, float tamanho)
     {
         espaco.localScale = Vector3.one;
         espaco.anchorMin = new Vector2(0f, 1f);
         espaco.anchorMax = new Vector2(0f, 1f);
         espaco.pivot = new Vector2(0f, 1f);
         espaco.anchoredPosition = new Vector2(x, y);
-        espaco.sizeDelta = new Vector2(Cell, Cell);
+        espaco.sizeDelta = new Vector2(tamanho, tamanho);
 
         var fundo = espaco.GetComponent<Image>();
         if (fundo != null)
@@ -480,6 +493,13 @@ public class InventoryColumn : MonoBehaviour
     private void Line(float y)
     {
         var i = At("Linha", Pad, y, Width - 2f * Pad, 2f).gameObject.AddComponent<Image>();
+        i.color = LineColor;
+        i.raycastTarget = false;
+    }
+
+    private void VerticalLine(float x, float y, float altura)
+    {
+        var i = At("LinhaVertical", x, y, 2f, altura).gameObject.AddComponent<Image>();
         i.color = LineColor;
         i.raycastTarget = false;
     }
