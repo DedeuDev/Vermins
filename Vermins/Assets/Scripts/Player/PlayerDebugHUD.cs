@@ -26,6 +26,10 @@ using UnityEngine.InputSystem;
 /// cada botao mostra o que faz e a previa, tipo "dano 19,5 -> 22,1": sem
 /// respec, quem gasta tem que ver o numero antes de clicar.
 ///
+/// Desde 09/12 tem o GameHUD (UI/GameHUD.cs), a HUD de verdade, filho do
+/// Player. Com o bloco 1 dele ligado, este painel deixa de mostrar vida,
+/// nivel e XP, habilidades, volta a HUB, combate, pocao, ouro e joias.
+///
 /// So desenha no editor e em Development Build. A classe continua
 /// existindo na build normal de proposito: se eu sumisse com ela
 /// inteira, o Player.prefab ficaria com "Missing Script" na build.
@@ -151,6 +155,15 @@ public class PlayerDebugHUD : MonoBehaviour
     private DungeonReflections dungeonReflections;
     private DungeonLightMap dungeonLightMap;
 
+    // A HUD de verdade, filha do Player. Com o bloco 1 dela ligado, o
+    // painel para de desenhar vida, nivel e XP, habilidades, volta a HUB,
+    // aviso de combate, pocao, ouro e joias, que ela ja mostra. O resto
+    // (pontos, equipamento, alvo, velocidade, fps e botoes) continua aqui.
+    // Sem ela, ou com o bloco desligado, o painel fica como sempre foi.
+    private GameHUD gameHud;
+
+    private bool IsHudBlockOn => gameHud != null && gameHud.IsHudBlockOn;
+
     // De quanto em quanto tempo a linha do fps troca de numero.
     // Frame a frame o valor treme e nao da pra ler.
     private const float FpsWindow = 0.5f;
@@ -221,57 +234,8 @@ public class PlayerDebugHUD : MonoBehaviour
     private readonly CachedText ringButton = new CachedText();
     private readonly CachedText backpackButton = new CachedText();
 
-    /// <summary>
-    /// Um texto do painel e os numeros de que ele foi montado. So vira
-    /// string nova quando algum numero muda.
-    ///
-    /// Existe por causa do lixo. Antes cada linha era montada com $"..."
-    /// dentro do OnGUI, que roda mais de uma vez por frame, e o painel
-    /// ainda passava pelo GUILayout. Medi no Profiler: 8051 bytes de lixo
-    /// por frame so no OnGUI do HUD. Na build isso dava uma coleta de
-    /// lixo por segundo, e com o Graphics Jobs ligado no D3D12 cada coleta
-    /// virava um engasgo na tela.
-    ///
-    /// Guardo o GUIContent pronto, e nao so a string. Medi: um GUI.Label
-    /// com string gera uns 120 bytes por chamada, e com o GUIContent
-    /// guardado uns 50. Esses 50 sao do proprio Unity desenhando o texto,
-    /// e daqui nao da pra tirar.
-    ///
-    /// Com isto, o fim do GUILayout e os textos remontados so quando
-    /// mudam, o HUD caiu de 9,5 KB de lixo por frame (8051 no OnGUI e 1433
-    /// no BeginGUI/EndGUI do Unity) pra uns 730 bytes, parado ou andando.
-    /// </summary>
-    private sealed class CachedText
-    {
-        private bool isBuilt;
-        private int a, b, c, d;
-
-        public readonly GUIContent Content = new GUIContent(string.Empty);
-
-        /// <summary>Verdadeiro se os numeros mudaram e o texto tem que ser remontado.</summary>
-        public bool HasChanged(int a, int b = 0, int c = 0, int d = 0)
-        {
-            if (isBuilt && a == this.a && b == this.b && c == this.c && d == this.d)
-                return false;
-
-            isBuilt = true;
-            this.a = a;
-            this.b = b;
-            this.c = c;
-            this.d = d;
-            return true;
-        }
-
-        public void Set(string valor)
-        {
-            Content.text = valor;
-        }
-
-        public void SetTooltip(string valor)
-        {
-            Content.tooltip = valor;
-        }
-    }
+    // Os textos usam a CachedText (UI/CachedText.cs), que so remonta a
+    // string quando o numero muda. O porque e a medida estao la.
 
     private void Awake()
     {
@@ -286,6 +250,7 @@ public class PlayerDebugHUD : MonoBehaviour
         equipment = GetComponent<CharacterEquipment>();
         shop = GetComponent<HubShop>();
         returnToHub = GetComponent<ReturnToHub>();
+        gameHud = GetComponentInChildren<GameHUD>(true);
 
         header = new GUIContent($"<b>DEBUG</b>   ({toggleKey} esconde)");
         shopHeader = new GUIContent($"<b>LOJA</b> (debug)   ({shopKey} fecha)");
@@ -379,6 +344,56 @@ public class PlayerDebugHUD : MonoBehaviour
     /// </summary>
     private void UpdateTexts()
     {
+        // As linhas que a HUD nova ja mostra nem sao remontadas. O
+        // CachedText guarda o ultimo numero, entao se o bloco desligar de
+        // novo a linha volta certa no primeiro frame.
+        bool hud = IsHudBlockOn;
+
+        if (!hud)
+            UpdateHudLines();
+
+        if (level != null)
+        {
+            BonusPoints gastos = level.SpentPoints;
+
+            if (pointsLine.HasChanged(level.FreePoints, gastos.Power, gastos.Haste, gastos.Vitality))
+                pointsLine.Set($"Pontos   {level.FreePoints}   P{gastos.Power} C{gastos.Haste} V{gastos.Vitality}");
+
+            // Sem build a previa nao tem de onde partir; os botoes
+            // continuam funcionando, so sem tooltip.
+            if (level.FreePoints > 0 && attributes != null && attributes.Build != null)
+                UpdatePointTooltips();
+        }
+
+        if (equipment != null)
+            UpdateEquipment();
+
+        if (isShopOpen)
+            UpdateShop();
+
+        UpdateFps();
+
+        if (capLine.HasChanged(FpsLimiter.Fps))
+            capLine.Set(FpsLimiter.Fps.ToString());
+
+        if (defaultCapLine.HasChanged(FpsLimiter.FpsPadrao))
+            defaultCapLine.Set($"padrao {FpsLimiter.FpsPadrao}");
+
+        if (Time.unscaledTime < nextLiveTextTime)
+            return;
+
+        nextLiveTextTime = Time.unscaledTime + LiveTextInterval;
+
+        UpdateTarget();
+        UpdateSpeed();
+    }
+
+    /// <summary>
+    /// As linhas que o bloco 1 do GameHUD mostra: vida, nivel e XP,
+    /// habilidades, volta a HUB, pocao, ouro e joias.
+    /// </summary>
+    private void UpdateHudLines()
+    {
         int vidaAtual = Mathf.RoundToInt(health.Current);
         int vidaMaxima = Mathf.RoundToInt(health.Max);
 
@@ -392,19 +407,6 @@ public class PlayerDebugHUD : MonoBehaviour
             levelLine.Set(level.IsMaxLevel
                 ? $"Nivel   {level.Level}  (maximo)   XP {level.Xp}"
                 : $"Nivel   {level.Level}   XP {level.Xp} / {level.NextLevelXp}");
-        }
-
-        if (level != null)
-        {
-            BonusPoints gastos = level.SpentPoints;
-
-            if (pointsLine.HasChanged(level.FreePoints, gastos.Power, gastos.Haste, gastos.Vitality))
-                pointsLine.Set($"Pontos   {level.FreePoints}   P{gastos.Power} C{gastos.Haste} V{gastos.Vitality}");
-
-            // Sem build a previa nao tem de onde partir; os botoes
-            // continuam funcionando, so sem tooltip.
-            if (level.FreePoints > 0 && attributes != null && attributes.Build != null)
-                UpdatePointTooltips();
         }
 
         for (int i = 0; i < abilities.Length; i++)
@@ -428,28 +430,6 @@ public class PlayerDebugHUD : MonoBehaviour
 
         if (pouch != null && jewelsLine.HasChanged(pouch.Count, pouch.TotalValue))
             jewelsLine.Set($"Joias   {pouch.Count}  (valem {pouch.TotalValue})");
-
-        if (equipment != null)
-            UpdateEquipment();
-
-        if (isShopOpen)
-            UpdateShop();
-
-        UpdateFps();
-
-        if (capLine.HasChanged(FpsLimiter.Fps))
-            capLine.Set(FpsLimiter.Fps.ToString());
-
-        if (defaultCapLine.HasChanged(FpsLimiter.FpsPadrao))
-            defaultCapLine.Set($"padrao {FpsLimiter.FpsPadrao}");
-
-        if (Time.unscaledTime < nextLiveTextTime)
-            return;
-
-        nextLiveTextTime = Time.unscaledTime + LiveTextInterval;
-
-        UpdateTarget();
-        UpdateSpeed();
     }
 
     private void UpdateEquipment()
@@ -602,6 +582,9 @@ public class PlayerDebugHUD : MonoBehaviour
 
     private float PanelHeight()
     {
+        if (IsHudBlockOn)
+            return PanelHeightWithHud();
+
         // O cinto, a carteira, a bolsa, o equipamento e o nivel sao opcionais no Player;
         // sem eles a linha so nao aparece.
         int linhas = 5;
@@ -634,6 +617,23 @@ public class PlayerDebugHUD : MonoBehaviour
             altura += TextHeight;
 
         return altura;
+    }
+
+    /// <summary>
+    /// A altura com o bloco 1 do GameHUD ligado: sobram o cabecalho, a
+    /// linha dos pontos, o equipamento, o alvo, a velocidade, o fps e os
+    /// controles. Fiz separada da de cima pra a conta de sempre nao mudar
+    /// nem um pixel quando a HUD nova estiver desligada.
+    /// </summary>
+    private float PanelHeightWithHud()
+    {
+        // Cabecalho, alvo, velocidade e fps.
+        int linhas = 4;
+
+        if (equipment != null) linhas++;
+        if (level != null) linhas++;
+
+        return Padding + linhas * TextHeight + ControlsHeight() + Padding;
     }
 
     private float ControlsHeight()
@@ -673,16 +673,27 @@ public class PlayerDebugHUD : MonoBehaviour
         float largura = PanelWidth - 2f * Padding;
         float y = PanelY + Padding;
 
+        // Com o bloco 1 do GameHUD ligado, as linhas que ele mostra somem
+        // daqui. A ordem das outras nao muda.
+        bool hud = IsHudBlockOn;
+
         DrawLine(header, x, largura, ref y);
-        DrawLine(healthLine.Content, x, largura, ref y, null, HealthColor);
-        DrawBar(new Rect(x, y, largura, BarHeight), health.Normalized, HealthColor);
-        y += BarHeight + Spacing;
+
+        if (!hud)
+        {
+            DrawLine(healthLine.Content, x, largura, ref y, null, HealthColor);
+            DrawBar(new Rect(x, y, largura, BarHeight), health.Normalized, HealthColor);
+            y += BarHeight + Spacing;
+        }
 
         if (level != null)
         {
-            DrawLine(levelLine.Content, x, largura, ref y, null, LevelColor);
-            DrawBar(new Rect(x, y, largura, BarHeight), level.LevelProgress, LevelColor);
-            y += BarHeight + Spacing;
+            if (!hud)
+            {
+                DrawLine(levelLine.Content, x, largura, ref y, null, LevelColor);
+                DrawBar(new Rect(x, y, largura, BarHeight), level.LevelProgress, LevelColor);
+                y += BarHeight + Spacing;
+            }
 
             DrawPoints(x, largura, ref y, escala);
         }
@@ -691,6 +702,34 @@ public class PlayerDebugHUD : MonoBehaviour
             pointsRect = default;
         }
 
+        if (!hud)
+            DrawHudLines(x, largura, ref y);
+
+        // Azul do item magico, pra a linha nao se confundir com a do ouro.
+        if (equipment != null) DrawLine(equipmentLine.Content, x, largura, ref y, null, EquipmentItem.RarityColor(Rarity.Magic));
+
+        DrawLine(targetLine.Content, x, largura, ref y, null, new Color(0.95f, 0.5f, 0.2f));
+        DrawLine(speedLine.Content, x, largura, ref y, null, new Color(0.45f, 0.8f, 0.45f));
+        DrawLine(fpsLine.Content, x, largura, ref y, null, new Color(0.55f, 0.7f, 0.95f));
+
+        DrawFpsControls(new Rect(x, y, largura, ControlsHeight()), escala);
+
+        if (isShopOpen && shop != null)
+            DrawShop(painelX - PanelWidth - ScreenMargin, escala);
+        else
+            shopRect = default;
+
+        DrawTooltip();
+    }
+
+    /// <summary>
+    /// As linhas do meio do painel que o bloco 1 do GameHUD tambem
+    /// mostra: habilidades, volta a HUB, aviso de combate, pocao, ouro e
+    /// joias. Vida e XP ficam no OnGUI, porque a linha dos pontos fica
+    /// entre eles e estas.
+    /// </summary>
+    private void DrawHudLines(float x, float largura, ref float y)
+    {
         for (int i = 0; i < abilities.Length; i++)
         {
             if (abilities[i] == null)
@@ -720,22 +759,6 @@ public class PlayerDebugHUD : MonoBehaviour
         if (belt != null) DrawLine(potionsLine.Content, x, largura, ref y, potionIcon, new Color(1f, 0.4f, 0.4f));
         if (wallet != null) DrawLine(goldLine.Content, x, largura, ref y, goldIcon, new Color(1f, 0.85f, 0.3f));
         if (pouch != null) DrawLine(jewelsLine.Content, x, largura, ref y, jewelIcon, new Color(0.45f, 0.85f, 1f));
-
-        // Azul do item magico, pra a linha nao se confundir com a do ouro.
-        if (equipment != null) DrawLine(equipmentLine.Content, x, largura, ref y, null, EquipmentItem.RarityColor(Rarity.Magic));
-
-        DrawLine(targetLine.Content, x, largura, ref y, null, new Color(0.95f, 0.5f, 0.2f));
-        DrawLine(speedLine.Content, x, largura, ref y, null, new Color(0.45f, 0.8f, 0.45f));
-        DrawLine(fpsLine.Content, x, largura, ref y, null, new Color(0.55f, 0.7f, 0.95f));
-
-        DrawFpsControls(new Rect(x, y, largura, ControlsHeight()), escala);
-
-        if (isShopOpen && shop != null)
-            DrawShop(painelX - PanelWidth - ScreenMargin, escala);
-        else
-            shopRect = default;
-
-        DrawTooltip();
     }
 
     /// <summary>
