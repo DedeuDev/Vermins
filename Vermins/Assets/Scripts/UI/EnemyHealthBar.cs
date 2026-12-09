@@ -20,6 +20,10 @@ using UnityEngine.UI;
 ///
 /// Diferente do debug, o F1 nao esconde esta barra: o F1 e do painel de
 /// debug, e esta e a UI do jogo.
+///
+/// O boss tem a barra propria da arte (640 de largura, outra moldura): sao
+/// duas copias das pecas no barRoot, e a troca acontece so na troca de
+/// alvo.
 /// </summary>
 public class EnemyHealthBar : MonoBehaviour
 {
@@ -43,9 +47,18 @@ public class EnemyHealthBar : MonoBehaviour
     [SerializeField] private TMP_Text numbersLabel;
 
     [Header("Boss")]
-    [Tooltip("Opcional. Moldura que liga quando o alvo e um boss. " +
-             "Deixe como filho do barRoot, pra sumir junto com a barra.")]
-    [SerializeField] private GameObject bossFrame;
+    [Tooltip("Opcional. As pecas da barra comum (fundo, rastro, vida e " +
+             "moldura), que desligam quando o alvo e um boss.")]
+    [SerializeField] private GameObject normalLook;
+
+    [Tooltip("Opcional. As pecas da barra de boss, que ligam no lugar das " +
+             "comuns. Deixe as duas como filhas do barRoot.")]
+    [SerializeField] private GameObject bossLook;
+
+    [Tooltip("Vida e rastro da barra de boss. Vazias, o boss usa as comuns.")]
+    [SerializeField] private Image bossHealthFill;
+
+    [SerializeField] private Image bossTrailFill;
 
     [Header("Player")]
     [Tooltip("Se ficar vazio, procuro no pai: o Canvas fica dentro do Player.")]
@@ -70,6 +83,10 @@ public class EnemyHealthBar : MonoBehaviour
 
     private Health shown;
     private float trailAmount;
+
+    // As duas Images em uso: as comuns ou as do boss.
+    private Image health;
+    private Image trail;
     private float trailWaitUntil;
 
     // Mesma ideia do CachedText do HUD: o texto dos numeros so e
@@ -84,6 +101,9 @@ public class EnemyHealthBar : MonoBehaviour
 
         if (cursor == null)
             cursor = GetComponentInParent<ContextualCursor>();
+
+        health = healthFill;
+        trail = trailFill;
 
         // Desligar o proprio objeto pararia o Update, e a barra ficaria
         // escondida pra sempre na primeira vez que sumisse.
@@ -170,8 +190,8 @@ public class EnemyHealthBar : MonoBehaviour
 
         // O fillAmount so marca a Image pra redesenhar quando o valor muda,
         // entao com a vida parada o Canvas nao refaz nada.
-        healthFill.fillAmount = cheio;
-        trailFill.fillAmount = trailAmount;
+        health.fillAmount = cheio;
+        trail.fillAmount = trailAmount;
 
         int atual = Mathf.CeilToInt(shown.Current);
         int maximo = Mathf.CeilToInt(shown.Max);
@@ -205,10 +225,26 @@ public class EnemyHealthBar : MonoBehaviour
         // limite de 500 os bonecos da Sandbox (10.000) ganhavam a moldura.
         // O BossHealth exige um Health, entao fica no mesmo objeto. O
         // TryGetComponent nao aloca e so roda na troca de alvo.
-        if (bossFrame != null)
-            bossFrame.SetActive(alvo.TryGetComponent<BossHealth>(out _));
+        UseLook(alvo.TryGetComponent<BossHealth>(out _));
 
         SetVisible(true);
+    }
+
+    // SetActive e trocar a referencia nao alocam. As Images que acabaram
+    // de ligar ficam com o fillAmount velho so ate o LateUpdate deste
+    // mesmo frame, antes do desenho.
+    private void UseLook(bool boss)
+    {
+        bool usaBoss = boss && bossLook != null && bossHealthFill != null && bossTrailFill != null;
+
+        if (bossLook != null && bossLook.activeSelf != usaBoss)
+            bossLook.SetActive(usaBoss);
+
+        if (normalLook != null && normalLook.activeSelf == usaBoss)
+            normalLook.SetActive(!usaBoss);
+
+        health = usaBoss ? bossHealthFill : healthFill;
+        trail = usaBoss ? bossTrailFill : trailFill;
     }
 
     private void SetVisible(bool visivel)
