@@ -47,6 +47,9 @@ public class InventoryUI : MonoBehaviour
 
     private void Update()
     {
+        // Ian: nao abre inventario pausado ou no Game Over, e fecha se pausar com ele aberto
+        if (Time.timeScale == 0f || GameOverScreen.IsOpen) { Close(); return; }
+
         if (Keyboard.current != null &&
             Keyboard.current.iKey.wasPressedThisFrame)
         {

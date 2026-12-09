@@ -193,6 +193,11 @@ public class ShopPanel : MonoBehaviour
         if (belt != null) belt.OnChanged += MarkDirty;
         if (equipment != null) equipment.OnEquipmentChanged += MarkDirty;
         if (backpack != null) backpack.OnInventoryChanged += MarkDirty;
+
+        // Se a loja desativou com um item escolhido, o marcador so foi
+        // escondido no OnDisable; devolvo ele pra dentro da loja agora.
+        if (!open)
+            HideMarker(true);
     }
 
     private void OnDisable()
@@ -271,26 +276,34 @@ public class ShopPanel : MonoBehaviour
         bool estava = open;
         open = false;
         vendor = null;
-        ClearPick();
-        ShowQuest();
+        pick = Pick.None;
+        pickIndex = -1;
+        pickItem = null;
 
         if (openShop == this)
             openShop = null;
 
+        // Restaura a quest, o painel, a dica e o inventario antes de mexer no
+        // marcador, pra nenhuma excecao de hierarquia no OnDisable deixar o
+        // jogo preso sem quest ou com a dica errada.
+        ShowQuest();
+
         if (panel != null && panel.activeSelf)
             panel.SetActive(false);
 
-        if (!estava)
-            return;
-
-        if (column != null && column.Hint != null)
-            column.Hint.SetText(NormalHint);
-
-        for (int i = 0; i < inventories.Length; i++)
+        if (estava)
         {
-            if (inventories[i] != null)
-                inventories[i].Close();
+            if (column != null && column.Hint != null)
+                column.Hint.SetText(NormalHint);
+
+            for (int i = 0; i < inventories.Length; i++)
+            {
+                if (inventories[i] != null)
+                    inventories[i].Close();
+            }
         }
+
+        HideMarker(gameObject.activeInHierarchy);
     }
 
     private bool InventoryOpen()
@@ -425,15 +438,21 @@ public class ShopPanel : MonoBehaviour
         pick = Pick.None;
         pickIndex = -1;
         pickItem = null;
+        HideMarker(gameObject.activeInHierarchy);
+    }
 
+    private void HideMarker(bool reparentar)
+    {
         if (selectionMarker == null)
             return;
 
-        // Volta pra dentro da loja: o espaco e da cena e some na troca de cena.
-        if (selectionMarker.parent != transform)
-            selectionMarker.SetParent(transform, false);
         if (selectionMarker.gameObject.activeSelf)
             selectionMarker.gameObject.SetActive(false);
+
+        // Volta pra dentro da loja: o espaco e da cena e some na troca de cena.
+        // Durante OnDisable a Unity nao deixa trocar o pai; deixo pro OnEnable.
+        if (reparentar && selectionMarker.parent != transform)
+            selectionMarker.SetParent(transform, false);
     }
 
     /// <summary>Poe o slot_item_selecionado em volta do espaco escolhido, 4 px pra fora da moldura de raridade.</summary>

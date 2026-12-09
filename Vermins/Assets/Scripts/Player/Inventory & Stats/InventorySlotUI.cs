@@ -182,6 +182,24 @@ public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         inventory.MoveItem(sourceSlot.slotIndex, slotIndex);
     }
 
+    // Ian: fechar o inventario no meio de um arraste (Esc, I ou sair da loja) desativa o slot antes do OnEndDrag
+    private void OnDisable()
+    {
+        if (draggedSlot != this)
+            return;
+
+        if (dragIcon != null)
+            Destroy(dragIcon.gameObject);
+
+        dragIcon = null;
+
+        if (canvasGroup != null)
+            canvasGroup.blocksRaycasts = true;
+
+        draggedSlot = null;
+        Refresh();
+    }
+
     private void OnDestroy()
     {
         if (slotButton != null)
