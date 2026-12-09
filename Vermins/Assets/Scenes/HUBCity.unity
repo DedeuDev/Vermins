@@ -14495,6 +14495,7 @@ GameObject:
   - component: {fileID: 1412847412}
   - component: {fileID: 1412847411}
   - component: {fileID: 1412847410}
+  - component: {fileID: 1412847413}
   m_Layer: 0
   m_Name: Banca Rogger
   m_TagString: Untagged
@@ -14595,6 +14596,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1412847408}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1412847413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1412847408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f86607f97612e8846a1f89f79e158f31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShopVendor
 --- !u!1 &1425866572
 GameObject:
   m_ObjectHideFlags: 0

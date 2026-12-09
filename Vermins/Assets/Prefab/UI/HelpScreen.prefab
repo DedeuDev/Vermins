@@ -70,11 +70,12 @@ MonoBehaviour:
     dungeon. As tochas indicam o caminho.\n\n<b>CONTROLES</b>\nBot\xE3o esquerdo<pos=36%>andar;
     no inimigo, atacar (segure para continuar)\nShift + bot\xE3o esquerdo<pos=36%>atacar
     sem sair do lugar\nEspa\xE7o<pos=36%>esquivar na dire\xE7\xE3o do cursor\nBot\xE3o
-    direito<pos=36%>golpe em \xE1rea\n1<pos=36%>onda de choque\nQ<pos=36%>beber po\xE7\xE3o\nI<pos=36%>invent\xE1rio\nT<pos=36%>voltar
-    para a cidade (fora de combate, 5 s)\nRoda do mouse<pos=36%>aproximar e afastar
-    a c\xE2mera\nEsc<pos=36%>pausa, volume e salvar\nF2<pos=36%>loja\n\nClique em
-    pessoas, ba\xFAs e escadas para interagir. Ao morrer, voc\xEA mant\xE9m o n\xEDvel
-    e os itens: s\xF3 a dungeon recome\xE7a."
+    direito<pos=36%>golpe em \xE1rea\n1<pos=36%>onda de choque\nQ<pos=36%>beber po\xE7\xE3o\nI<pos=36%>invent\xE1rio
+    e ficha\nT<pos=36%>voltar para a cidade (fora de combate, 5 s)\nRoda do mouse<pos=36%>aproximar
+    e afastar a c\xE2mera\nEsc<pos=36%>pausa, volume e salvar\n\nClique em pessoas,
+    ba\xFAs e escadas para interagir. A loja \xE9 a banca com a placa \"Loja\", na
+    pra\xE7a: compre po\xE7\xF5es e venda joias e itens. Ao morrer, voc\xEA mant\xE9m
+    o n\xEDvel e os itens: s\xF3 a dungeon recome\xE7a."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -96,7 +97,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
