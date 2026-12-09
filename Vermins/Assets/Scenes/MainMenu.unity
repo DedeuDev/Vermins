@@ -1880,6 +1880,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03f5cf66ca5290f46b08a718f29ed715, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayButton
+  continueButton: {fileID: 538832091}
 --- !u!4 &1346239511
 Transform:
   m_ObjectHideFlags: 0
