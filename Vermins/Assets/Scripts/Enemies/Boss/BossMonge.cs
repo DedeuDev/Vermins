@@ -60,7 +60,7 @@ public class BossMonge : MonoBehaviour
 
         if (stats != null && stats.FaseAtual == 1)
         {
-            ExecutarComportamentoFase1(distanciaPlayer);
+            ExecutarComportamentoFase1(distanciaPlayer, dados.velocidadeCaminhada);
         }
         else
         {
@@ -75,7 +75,10 @@ public class BossMonge : MonoBehaviour
         timerEscudoKi += Time.deltaTime;
     }
 
-    private void ExecutarComportamentoFase1(float distancia)
+    // Ian: a velocidade entra por parametro. A fase 2 punha a de
+    // aproximacao (6) e chamava este metodo, que voltava pra de caminhada
+    // (2) todo frame: o Monge nunca corria na fase 2.
+    private void ExecutarComportamentoFase1(float distancia, float velocidade)
     {
         // 1. Habilidade: Terremoto (se o jogador estiver no alcance e cooldown pronto)
         if (timerTerremoto >= dados.cooldownTerremoto && distancia <= dados.alcanceDecisaoTerremoto)
@@ -98,21 +101,19 @@ public class BossMonge : MonoBehaviour
         {
             // Persegue o jogador
             agent.isStopped = false;
-            agent.speed = dados.velocidadeCaminhada;
+            agent.speed = velocidade;
             agent.SetDestination(player.position);
         }
     }
 
     private void ExecutarComportamentoFase2(float distancia)
     {
-        agent.speed = dados.velocidadeAproximacao;
-
         if (timerEscudoKi >= dados.cooldownEscudoKi && !escudoAtivo)
         {
             StartCoroutine(RotinaEscudoKi());
         }
 
-        ExecutarComportamentoFase1(distancia);
+        ExecutarComportamentoFase1(distancia, dados.velocidadeAproximacao);
     }
 
     #region Habilidades
