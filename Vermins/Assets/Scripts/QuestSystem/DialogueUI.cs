@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class DialogueUI : MonoBehaviour
@@ -49,6 +50,17 @@ public class DialogueUI : MonoBehaviour
 
         EscapeClose.Watch(dialoguePanel, HideDialogue); // Ian: o Esc faz o mesmo que o fechar, sem abrir a pausa
 
+        // Ian: o Canvas e o DontDestroyOnLoad da QuestUI, entao a fala do
+        // boss 2 ou do Capitao ficava aberta por cima da HUB, do MainMenu ou
+        // da proxima dungeon. Toda cena nova fecha a fala. Quem abre fala no
+        // Start da cena nova continua abrindo: o sceneLoaded vem antes.
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+
+        HideDialogue();
+    }
+
+    private void HandleSceneLoaded(Scene cena, LoadSceneMode modo)
+    {
         HideDialogue();
     }
 
@@ -110,6 +122,8 @@ public class DialogueUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded; // Ian
+
         if (closeButton != null)
         {
             closeButton.onClick.RemoveListener(
