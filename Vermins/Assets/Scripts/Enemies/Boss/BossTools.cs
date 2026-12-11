@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Contas que os bosses e os projeteis do Ladino repetiam, cada um do seu
-/// jeito: achar o chao embaixo de um ponto.
+/// jeito: achar o chao embaixo de um ponto e ver se tem parede no meio.
 ///
 /// O jeito antigo errava de dois modos. O Sacerdote somava 0,05 no y do
 /// Player, que fica no meio do corpo (~1,04 m), entao os avisos boiavam a
@@ -10,8 +10,8 @@ using UnityEngine;
 /// parava no PlacementBounds de cada sala, um trigger com o topo a 3 m:
 /// a poca nascia no ar.
 ///
-/// Uso um buffer fixo pra nao gerar lixo, mesmo sendo chamado so no
-/// ataque.
+/// Uso um buffer fixo pra nao gerar lixo: a linha livre do veneno do
+/// Ladino roda todo frame enquanto uma parede tapa o Player.
 /// </summary>
 public static class BossTools
 {
@@ -43,6 +43,30 @@ public static class BossTools
         }
 
         return chao;
+    }
+
+    /// <summary>
+    /// Se nao tem parede nem prop entre os dois pontos. Quem anda e trigger
+    /// nao contam.
+    /// </summary>
+    public static bool HasClearLine(Vector3 de, Vector3 ate)
+    {
+        Vector3 delta = ate - de;
+        float distancia = delta.magnitude;
+
+        if (distancia < 0.001f)
+            return true;
+
+        int total = Physics.RaycastNonAlloc(
+            de, delta / distancia, hits, distancia, ~0, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < total; i++)
+        {
+            if (!IsActor(hits[i].collider.transform))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>

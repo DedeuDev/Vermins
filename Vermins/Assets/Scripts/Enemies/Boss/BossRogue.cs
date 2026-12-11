@@ -59,7 +59,7 @@ public class BossRogue : MonoBehaviour
 
         float distanciaPlayer = Vector3.Distance(transform.position, player.position);
 
-        if (stats.FaseAtual == 1)
+        if (stats == null || stats.FaseAtual == 1) // Ian: sem BossStats fica na fase 1
         {
             ExecutarComportamentoPadrao(distanciaPlayer, dados.cooldownFlechaFase1);
         }
@@ -117,21 +117,27 @@ public class BossRogue : MonoBehaviour
         }
 
         // 3. Bomba de Veneno
-        if (timerVeneno >= dados.cooldownVeneno)
+        // Ian: arremessava de qualquer distancia e por cima de parede. Agora
+        // so dentro do alcance da besta e com linha livre ate o Player.
+        if (timerVeneno >= dados.cooldownVeneno &&
+            distancia <= dados.alcanceBesta &&
+            BossTools.HasClearLine(PontoDeArremesso(), player.position))
         {
             ArremessarVeneno();
         }
     }
 
+    // Testa direções em leque (Trás, Diagonais e Lados)
+    // Ian: era um new float[7] dentro do metodo, que roda todo frame em fuga.
+    private static readonly float[] angulosFuga = { 0f, 30f, -30f, 60f, -60f, 90f, -90f };
+
     private Vector3 ObterMelhorPontoFuga()
     {
         Vector3 direcaoOposta = (transform.position - player.position).normalized;
         
-        // Testa direções em leque (Trás, Diagonais e Lados)
-        float[] angulos = { 0f, 30f, -30f, 60f, -60f, 90f, -90f };
         float distanciaFuga = 3.5f;
 
-        foreach (float angulo in angulos)
+        foreach (float angulo in angulosFuga)
         {
             Vector3 direcaoTeste = Quaternion.Euler(0, angulo, 0) * direcaoOposta;
             Vector3 pontoAlvo = transform.position + direcaoTeste * distanciaFuga;
@@ -176,7 +182,9 @@ public class BossRogue : MonoBehaviour
             LookAtPlayer();
 
             // 2. Calcula a direção exata até o peito/centro do Player
-            Vector3 direcao = (player.position + Vector3.up * 1.0f) - pontoDisparoBesta.position;
+            // Ian: o pivo do Player ja fica no meio do corpo (~1 m). Com +1 m
+            // a flecha mirava no topo da cabeca e passava por cima.
+            Vector3 direcao = player.position - pontoDisparoBesta.position;
 
             if (direcao != Vector3.zero)
             {
@@ -198,7 +206,7 @@ public class BossRogue : MonoBehaviour
             LookAtPlayer();
 
             // Origem do arremesso (mão/besta do Boss)
-            Vector3 pontoOrigem = pontoDisparoBesta != null ? pontoDisparoBesta.position : transform.position + Vector3.up * 1.5f;
+            Vector3 pontoOrigem = PontoDeArremesso();
 
             // Cria a esfera visual do frasco
             GameObject frascoObjeto = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -219,6 +227,12 @@ public class BossRogue : MonoBehaviour
             FrascoVenenoProjetil scriptFrasco = frascoObjeto.AddComponent<FrascoVenenoProjetil>();
             scriptFrasco.Inicializar(pontoOrigem, player.position, dados.prefabPocaVeneno);
         }
+    }
+
+    // Ian: a mesma origem pra conferir a linha livre e pra arremessar.
+    private Vector3 PontoDeArremesso()
+    {
+        return pontoDisparoBesta != null ? pontoDisparoBesta.position : transform.position + Vector3.up * 1.5f;
     }
 
     private IEnumerator RotinaInvisibilidadeEReposicionamento()
