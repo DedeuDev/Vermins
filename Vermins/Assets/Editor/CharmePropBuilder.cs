@@ -582,19 +582,28 @@ public static class CharmePropBuilder
         }
         Random.state = old;
 
+        // Leque pelo centro, nao pelo vertice 0: o poligono irregular sai
+        // concavo e o leque do vertice 0 dobrava 1 triangulo por tampa (medi no
+        // Musgo1 e no Musgo2). Os angulos sobem sempre, entao do centro todo
+        // triangulo fica do lado certo.
+        int centerBottom = verts.Count;
+        verts.Add(Vector3.zero);
+        int centerTop = verts.Count;
+        verts.Add(Vector3.up);
+
         // Top face
-        for (int i = 1; i < sides - 1; i++)
+        for (int i = 0; i < sides; i++)
         {
-            tris.Add(sides);
-            tris.Add(sides + i + 1);
+            tris.Add(centerTop);
+            tris.Add(sides + (i + 1) % sides);
             tris.Add(sides + i);
         }
         // Bottom face
-        for (int i = 1; i < sides - 1; i++)
+        for (int i = 0; i < sides; i++)
         {
-            tris.Add(0);
+            tris.Add(centerBottom);
             tris.Add(i);
-            tris.Add(i + 1);
+            tris.Add((i + 1) % sides);
         }
         // Side bevels
         for (int i = 0; i < sides; i++)
@@ -679,9 +688,10 @@ public static class CharmePropBuilder
         verts.Add(b + perp + Vector3.up);
         verts.Add(b - perp + Vector3.up);
 
-        // Top + 2 long sides (6 tris)
+        // Top + 2 long sides (6 tris). A tampa estava na ordem ao contrario e
+        // apontava pra baixo: de cima, as 12 do hexagrama sumiam.
         tris.AddRange(new[] {
-            idx + 4, idx + 6, idx + 5, idx + 4, idx + 7, idx + 6,
+            idx + 4, idx + 5, idx + 6, idx + 4, idx + 6, idx + 7,
             idx + 0, idx + 4, idx + 7, idx + 0, idx + 7, idx + 3,
             idx + 1, idx + 2, idx + 6, idx + 1, idx + 6, idx + 5
         });
@@ -698,13 +708,15 @@ public static class CharmePropBuilder
             new Vector3(-0.5f, 0.93f, 0.3f),
             new Vector3(0.5f, 1.03f, 0.3f),
         };
+        // Todos na ordem ao contrario da de antes: a teia inteira estava pelo
+        // avesso e, com o cull de tras, so aparecia vista por dentro.
         List<int> tris = new List<int>
         {
-            0, 1, 2,
-            3, 5, 4,
-            0, 2, 5, 0, 5, 3,
-            1, 4, 5, 1, 5, 2,
-            0, 3, 4, 0, 4, 1
+            0, 2, 1,
+            3, 4, 5,
+            0, 5, 2, 0, 3, 5,
+            1, 5, 4, 1, 2, 5,
+            0, 4, 3, 0, 1, 4
         };
         return FinalizeFacetedMesh(verts, tris, false);
     }
