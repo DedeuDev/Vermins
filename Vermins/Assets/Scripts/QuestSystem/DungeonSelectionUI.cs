@@ -64,6 +64,11 @@ public class DungeonSelectionUI : MonoBehaviour
     [SerializeField]
     private Button closeButton;
 
+    // Ian: o PlayerInteractor le isto pra nao interagir com a escolha aberta.
+    public bool IsOpen =>
+        selectionPanel != null &&
+        selectionPanel.activeSelf;
+
     // ==================================================
     // AWAKE
     // ==================================================

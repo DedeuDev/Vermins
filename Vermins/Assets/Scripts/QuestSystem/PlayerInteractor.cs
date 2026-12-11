@@ -65,6 +65,11 @@ public class PlayerInteractor : MonoBehaviour
         if (pendente == null)
             return;
 
+        // Ian: pausado nao chega em lugar nenhum. Sem isto, abrir a pausa
+        // perto do NPC disparava a conversa por baixo do menu.
+        if (Time.timeScale <= 0f)
+            return;
+
         // O objeto pode ter sumido no caminho.
         if (colliderDoPendente == null)
         {
@@ -75,8 +80,14 @@ public class PlayerInteractor : MonoBehaviour
         if (motor.IsMoving)
             return;
 
+        // Ian: parou longe (caminho cortado, ou outro clique parou o
+        // Player): desiste. Antes o pendente ficava guardado e a conversa
+        // abria sozinha quando o Player passava perto depois.
         if (DistanceTo(colliderDoPendente) > interactionDistance)
+        {
+            ClearTarget();
             return;
+        }
 
         IInteractable alvo = pendente;
         Collider colliderDoAlvo = colliderDoPendente;
@@ -106,6 +117,13 @@ public class PlayerInteractor : MonoBehaviour
                 out IInteractable interactable,
                 out RaycastHit hit))
             return false;
+
+        // Ian: com fala ou escolha de dungeon aberta, clicar no NPC de novo
+        // nao faz nada (e nao vira passo). Antes o duplo clique no Capitao
+        // pulava do TurnInQuest1 direto pro StartQuest2 sem dar pra ler.
+        if ((DialogueUI.Instance != null && DialogueUI.Instance.IsOpen) ||
+            (DungeonSelectionUI.Instance != null && DungeonSelectionUI.Instance.IsOpen))
+            return true;
 
         // ========================================
         // DISTÂNCIA DO PLAYER AO OBJETO
