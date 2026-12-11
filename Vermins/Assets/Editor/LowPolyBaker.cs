@@ -60,15 +60,38 @@ public static class LowPolyBaker
     public static string Bake(string fbxPath)
     {
         // So leio os vertices; a malha final e outra, entao o .fbx pode
-        // continuar sem Read/Write no jogo.
+        // continuar sem Read/Write no jogo. Antes eu ligava e esquecia
+        // ligado: os 4 .fbx dos ratos ficaram com Read/Write. Agora desligo
+        // no fim, mesmo se der erro no meio.
         var importer = (ModelImporter)AssetImporter.GetAtPath(fbxPath);
+        bool turnedOn = false;
 
         if (!importer.isReadable)
         {
             importer.isReadable = true;
             importer.SaveAndReimport();
+            turnedOn = true;
         }
 
+        try
+        {
+            return BakeReadable(fbxPath);
+        }
+        finally
+        {
+            if (turnedOn)
+            {
+                importer.isReadable = false;
+                importer.SaveAndReimport();
+            }
+
+            // A malha e o material ficavam so na memoria ate salvar o projeto.
+            AssetDatabase.SaveAssets();
+        }
+    }
+
+    private static string BakeReadable(string fbxPath)
+    {
         var source = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
         string folder = Path.GetDirectoryName(fbxPath).Replace('\\', '/');
         string baseName = Path.GetFileNameWithoutExtension(fbxPath);

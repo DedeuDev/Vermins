@@ -99,6 +99,9 @@ public static class WolfModelBuilder
             EditorSceneManager.ClosePreviewScene(preview);
         }
 
+        // Sem isso as malhas e a paleta ficavam so na memoria do editor ate
+        // alguem salvar o projeto.
+        AssetDatabase.SaveAssets();
         return "WolfModelBuilder: " + report;
     }
 
@@ -793,8 +796,21 @@ public static class WolfModelBuilder
             return mesh;
         }
 
-        // Copio por cima pra manter o GUID: o prefab continua apontando.
-        EditorUtility.CopySerialized(mesh, existing);
+        // Escrevo por cima pra manter o GUID: o prefab continua apontando.
+        // Pela API, igual o LowPolyBaker: com o CopySerialized o asset mudava,
+        // mas o editor seguia desenhando a malha velha da GPU ate reabrir.
+        existing.Clear();
+        existing.name = mesh.name;
+        existing.indexFormat = mesh.indexFormat;
+        existing.vertices = mesh.vertices;
+        existing.normals = mesh.normals;
+        existing.uv = mesh.uv;
+        existing.subMeshCount = mesh.subMeshCount;
+        for (int sub = 0; sub < mesh.subMeshCount; sub++)
+            existing.SetTriangles(mesh.GetTriangles(sub), sub);
+        existing.bindposes = mesh.bindposes;
+        existing.boneWeights = mesh.boneWeights;
+        existing.RecalculateBounds();
         Object.DestroyImmediate(mesh);
         EditorUtility.SetDirty(existing);
         return existing;
