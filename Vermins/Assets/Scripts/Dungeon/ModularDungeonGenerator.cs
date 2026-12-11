@@ -157,6 +157,13 @@ public class ModularDungeonGenerator : MonoBehaviour
         int lastAttemptSeed =
             baseSeed;
 
+        // Ian: a melhor tentativa que fechou o Main Path (do inicio ao fim
+        // conectado), pela menor quantidade de erros da validacao. Se
+        // nenhuma das tentativas passar, a dungeon fica com ela.
+        bool hasBestAttempt = false;
+        int bestAttemptSeed = baseSeed;
+        int bestAttemptErrors = int.MaxValue;
+
         for (
             int attemptIndex = 0;
             attemptIndex < generationAttempts;
@@ -206,6 +213,17 @@ public class ModularDungeonGenerator : MonoBehaviour
                 generationCompleted &&
                 validationPassed;
 
+            if (
+                !attemptAccepted &&
+                generationCompleted &&
+                validationErrors.Count < bestAttemptErrors
+            )
+            {
+                hasBestAttempt = true;
+                bestAttemptSeed = attemptSeed;
+                bestAttemptErrors = validationErrors.Count;
+            }
+
             // ====================================
             // TENTATIVA ACEITA
             // ====================================
@@ -246,23 +264,7 @@ public class ModularDungeonGenerator : MonoBehaviour
                 // BUILD DO NAVMESH
                 // ================================
 
-                if (
-                    buildNavMeshAfterGeneration &&
-                    runtimeNavMesh != null
-                )
-                {
-                    bool navMeshBuilt =
-                        runtimeNavMesh.BuildNavMesh();
-
-                    if (!navMeshBuilt)
-                    {
-                        Debug.LogError(
-                            "A dungeon foi gerada e validada, " +
-                            "mas o Runtime NavMesh não pôde " +
-                            "ser construído."
-                        );
-                    }
-                }
+                BuildNavMeshIfNeeded();
 
                 break;
             }
@@ -309,13 +311,36 @@ public class ModularDungeonGenerator : MonoBehaviour
 
         if (!dungeonAccepted)
         {
+            // Ian: antes a dungeon ficava com a ultima tentativa, que podia
+            // nem ter fechado o caminho, e sem NavMesh nenhum: o Player
+            // travava no RuntimeNavMeshAgent e 9 sistemas que dependem do
+            // NavMesh falhavam. Agora refaco a melhor tentativa conectada
+            // (a geracao e deterministica pela seed) e o NavMesh sai sempre.
+            if (
+                hasBestAttempt &&
+                bestAttemptSeed != lastAttemptSeed
+            )
+            {
+                GenerateSingleAttempt(
+                    bestAttemptSeed,
+                    effectiveMainPathRoomCount,
+                    effectiveTargetRoomCount
+                );
+            }
+
             seed =
-                lastAttemptSeed;
+                hasBestAttempt
+                    ? bestAttemptSeed
+                    : lastAttemptSeed;
 
             Debug.LogError(
                 $"Não foi possível gerar uma dungeon válida " +
                 $"após {generationAttempts} tentativa(s). " +
-                $"Última seed testada: {lastAttemptSeed}."
+                $"Última seed testada: {lastAttemptSeed}. " +
+                $"Ian: fiquei com a seed {seed} " +
+                (hasBestAttempt
+                    ? $"({bestAttemptErrors} erro(s) de validação)."
+                    : "(nenhuma fechou o Main Path).")
             );
 
             if (
@@ -328,6 +353,31 @@ public class ModularDungeonGenerator : MonoBehaviour
                     out _
                 );
             }
+
+            BuildNavMeshIfNeeded();
+        }
+    }
+
+    private void BuildNavMeshIfNeeded()
+    {
+        if (
+            !buildNavMeshAfterGeneration ||
+            runtimeNavMesh == null
+        )
+        {
+            return;
+        }
+
+        bool navMeshBuilt =
+            runtimeNavMesh.BuildNavMesh();
+
+        if (!navMeshBuilt)
+        {
+            Debug.LogError(
+                "A dungeon foi gerada, " +
+                "mas o Runtime NavMesh não pôde " +
+                "ser construído."
+            );
         }
     }
 
