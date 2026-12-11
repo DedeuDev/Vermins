@@ -8,6 +8,13 @@ public class BossLadinoDataSO : BossDataSO
     public float velocidadeFurtivo = 6.5f;
     public float distanciaSegura = 7.0f;
 
+    // Ian: o Ladino fugia sem pausa e o golpe basico nunca alcancava. Agora
+    // ele foge em arrancadas: foge fleeBurstDuration e para restDuration
+    // (segue atirando), que e a janela pra bater.
+    [Header("Fuga em arrancadas")]
+    public float fleeBurstDuration = 1.5f;
+    public float restDuration = 1.5f;
+
     [Header("Ataque Ranged (Besta)")]
     public float alcanceBesta = 10.0f;
     public float cooldownFlechaFase1 = 1.8f;

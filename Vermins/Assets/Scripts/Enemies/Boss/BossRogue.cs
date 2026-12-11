@@ -78,11 +78,28 @@ public class BossRogue : MonoBehaviour
 
     private Vector3 ultimoPontoFuga = Vector3.zero;
 
+    // Ian: tempo fugindo na arrancada atual e quando acaba a pausa.
+    private float fleeTime;
+    private float restEndTime;
+
     private void ExecutarComportamentoPadrao(float distancia, float cooldownTiro)
     {
+        // Ian: a fuga era continua. O Player comeca o golpe a ~2,2 m e, ate a
+        // pancada sair (~0,5 s), o Ladino a 3 m/s andava 1,4-1,8 m e ficava a
+        // 3,6-4 m, longe dos 2,7 m da espada. Agora, depois de fugir
+        // fleeBurstDuration, ele para restDuration (cai no else la embaixo).
+        bool resting = Time.time < restEndTime;
+
         // 1. Lógica de Fuga Prioritária
-        if (distancia < dados.distanciaSegura)
+        if (distancia < dados.distanciaSegura && !resting)
         {
+            fleeTime += Time.deltaTime;
+            if (fleeTime >= dados.fleeBurstDuration)
+            {
+                fleeTime = 0f;
+                restEndTime = Time.time + dados.restDuration;
+            }
+
             Vector3 melhorDestino = ObterMelhorPontoFuga();
 
             if (melhorDestino != Vector3.zero)
@@ -103,6 +120,7 @@ public class BossRogue : MonoBehaviour
         else
         {
             // Se o Player se afastou, limpa o destino de fuga e para
+            // Ian: tambem cai aqui na pausa entre as arrancadas.
             ultimoPontoFuga = Vector3.zero;
             agent.isStopped = true;
         }
