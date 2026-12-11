@@ -118,12 +118,24 @@ public class PlayerInteractor : MonoBehaviour
                 out RaycastHit hit))
             return false;
 
-        // Ian: com fala ou escolha de dungeon aberta, clicar no NPC de novo
-        // nao faz nada (e nao vira passo). Antes o duplo clique no Capitao
-        // pulava do TurnInQuest1 direto pro StartQuest2 sem dar pra ler.
-        if ((DialogueUI.Instance != null && DialogueUI.Instance.IsOpen) ||
-            (DungeonSelectionUI.Instance != null && DungeonSelectionUI.Instance.IsOpen))
+        // Ian: com escolha de dungeon aberta, clicar no NPC de novo nao faz
+        // nada (e nao vira passo). Antes o duplo clique no Capitao pulava do
+        // TurnInQuest1 direto pro StartQuest2 sem dar pra ler.
+        if (DungeonSelectionUI.Instance != null && DungeonSelectionUI.Instance.IsOpen)
             return true;
+
+        // Ian: com fala aberta, so engulo o clique em quem abre fala. Na escada
+        // e no bau eu fecho a fala e sigo: a fala que o boss abre ao morrer
+        // prendia o Player na escada dos Esgotos 2 (o bot ficou preso nas 4
+        // vitorias contra o Monge).
+        if (DialogueUI.Instance != null && DialogueUI.Instance.IsOpen)
+        {
+            if (interactable is CaptainGuardQuestNPC ||
+                interactable is DeadGuardQuestInteractable)
+                return true;
+
+            DialogueUI.Instance.HideDialogue();
+        }
 
         // ========================================
         // DISTÂNCIA DO PLAYER AO OBJETO
