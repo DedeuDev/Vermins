@@ -122,8 +122,15 @@ public class BossQuestObjective : MonoBehaviour
 
         CompleteForThisScene();
 
+        // Destroy na hora cortava o tombo do CreatureMotion. O corpo fica
+        // 2 s no chao, sem IA e sem collider; a quest ja fechou acima.
         if (destroyOnDefeat)
-            Destroy(gameObject);
+        {
+            if (stats != null)
+                stats.ShutDownBody();
+
+            Destroy(gameObject, BossStats.DefeatDestroyDelay);
+        }
     }
 
     private void CompleteForThisScene()

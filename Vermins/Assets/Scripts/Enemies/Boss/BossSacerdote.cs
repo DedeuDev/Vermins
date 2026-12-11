@@ -169,7 +169,7 @@ public class BossSacerdote : MonoBehaviour
             if (Vector3.Distance(posicaoAlvo, posicaoNoChaoPlayer) <= raioIndividual)
             {
                 Health vidaPlayer = player.GetComponentInParent<Health>();
-                if (vidaPlayer != null) vidaPlayer.TakeDamage(dados.danoArmadilha);
+                if (vidaPlayer != null) vidaPlayer.TakeDamage(dados.danoArmadilha, gameObject); // Ian: origem pro bote
             }
         }
 
@@ -238,7 +238,7 @@ public class BossSacerdote : MonoBehaviour
                 Health vidaPlayer = player.GetComponentInParent<Health>();
                 if (vidaPlayer != null)
                 {
-                    vidaPlayer.TakeDamage(dados.danoZoltraak);
+                    vidaPlayer.TakeDamage(dados.danoZoltraak, gameObject); // Ian: origem pro bote
                     Debug.Log("<color=red>[SACERDOTE] Player atingido em cheio pelo Zoltraak!</color>");
                 }
             }
@@ -369,7 +369,7 @@ public class BossSacerdote : MonoBehaviour
             Health vidaPlayer = player.GetComponentInParent<Health>();
             if (vidaPlayer != null)
             {
-                vidaPlayer.TakeDamage(dados.danoMeteoro);
+                vidaPlayer.TakeDamage(dados.danoMeteoro, gameObject); // Ian: origem pro bote
                 Debug.Log("<color=red>[SACERDOTE] Player atingido pelo Meteoro de Magia!</color>");
             }
         }

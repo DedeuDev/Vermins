@@ -243,10 +243,54 @@ public class BossStats : MonoBehaviour
 
         if (destruirAoSerDerrotado)
         {
+            ShutDownBody();
+
             Destroy(
-                gameObject
+                gameObject,
+                DefeatDestroyDelay
             );
         }
+    }
+
+    // Ian: o Destroy na hora cortava o tombo de 0,5 s do CreatureMotion
+    // nos 3 bosses. Agora o corpo fica 2 s no chao sem IA, sem andar e sem
+    // collider (o clique passa direto e ninguem mira nele). Quest, escada
+    // e XP continuam no mesmo frame da morte. O BossQuestObjective chama
+    // isto tambem, porque ele recebe a morte antes daqui.
+    public const float DefeatDestroyDelay = 2f;
+
+    public void ShutDownBody()
+    {
+        Behaviour[] ias =
+        {
+            GetComponent<BossMonge>(),
+            GetComponent<BossRogue>(),
+            GetComponent<BossSacerdote>(),
+            GetComponent<BossRoomLeash>(),
+        };
+
+        foreach (Behaviour ia in ias)
+        {
+            if (ia != null)
+                ia.enabled = false;
+        }
+
+        UnityEngine.AI.NavMeshAgent agente =
+            GetComponent<UnityEngine.AI.NavMeshAgent>();
+
+        if (agente != null && agente.enabled)
+        {
+            if (agente.isOnNavMesh)
+            {
+                agente.isStopped = true;
+                agente.velocity = Vector3.zero;
+            }
+
+            agente.enabled = false;
+        }
+
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+            c.enabled = false;
     }
 
     // ==================================================

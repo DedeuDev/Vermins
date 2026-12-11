@@ -127,7 +127,9 @@ public class BossMonge : MonoBehaviour
             Health vidaPlayer = player.GetComponentInParent<Health>();
             if (vidaPlayer != null)
             {
-                vidaPlayer.TakeDamage(dados.danoMelee);
+                // Ian: com a origem o sangue sai pro lado certo e o
+                // CreatureMotion faz o bote.
+                vidaPlayer.TakeDamage(dados.danoMelee, gameObject);
             }
         }
     }
@@ -190,7 +192,7 @@ public class BossMonge : MonoBehaviour
             Health vidaPlayer = player.GetComponentInParent<Health>();
             if (vidaPlayer != null)
             {
-                vidaPlayer.TakeDamage(dados.danoTerremoto);
+                vidaPlayer.TakeDamage(dados.danoTerremoto, gameObject); // Ian: origem pro bote
                 Debug.Log("<color=red>[MONGE] Player atingido pelo Terremoto!</color>");
             }
         }
