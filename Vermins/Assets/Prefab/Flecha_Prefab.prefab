@@ -71,6 +71,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlechaProjetil
   velocidade: 15
   tempoDeVida: 4
+  dano: 7
 --- !u!1 &5494024694065836509
 GameObject:
   m_ObjectHideFlags: 0

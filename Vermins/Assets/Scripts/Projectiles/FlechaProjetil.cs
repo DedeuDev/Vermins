@@ -8,7 +8,11 @@ public class FlechaProjetil : MonoBehaviour
     // Ian: dano da flecha no Player. O BossDataSO nao tinha esse numero,
     // entao pus 10 de chute (o inimigo comum tirava 12; desde 14/10 tira
     // 6). Ajusta no prefab.
-    [SerializeField] private float dano = 10f;
+    // Ian: 10 -> 7 em 11/12. Na fase 2 a recarga e 1 s, e com 10 a besta
+    // tirava ~8-9 de vida por segundo (bot morreu no Ladino em 7 de 8).
+    // Gravei o 7 no prefab tambem: sem a chave la, o editor seguia com o 10
+    // que tinha na memoria.
+    [SerializeField] private float dano = 7f;
 
     // Ian: trigger so dispara se um dos dois lados tiver Rigidbody. O
     // Player anda com NavMeshAgent e nao tem, e o prefab da flecha tambem
