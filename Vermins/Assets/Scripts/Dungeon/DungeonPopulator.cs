@@ -55,8 +55,39 @@ public class DungeonPopulator : MonoBehaviour
             yield return null;
         }
 
+        // Ian: 2 frames fixos nao garantem o NavMesh pronto. Se ele atrasa
+        // ou falha, os inimigos nasciam com NavMeshAgent fora da malha e o
+        // InimigoSeguir enchia o console de erro. Agora espero o
+        // HasBuiltNavMesh, ate 300 frames, igual o BossSpawner.
+        RuntimeDungeonNavMesh navMesh =
+            GetComponent<RuntimeDungeonNavMesh>();
+
+        if (navMesh != null)
+        {
+            int esperados = 0;
+
+            while (!navMesh.HasBuiltNavMesh && esperados < MaxFramesWaitingForNavMesh)
+            {
+                esperados++;
+                yield return null;
+            }
+
+            if (!navMesh.HasBuiltNavMesh)
+            {
+                Debug.LogError(
+                    "DungeonPopulator: o Runtime NavMesh nao ficou pronto " +
+                    $"em {MaxFramesWaitingForNavMesh} frames; nao criei os inimigos.",
+                    this
+                );
+
+                yield break;
+            }
+        }
+
         PopulateDungeon();
     }
+
+    private const int MaxFramesWaitingForNavMesh = 300; // Ian: o mesmo do BossSpawner
 
     // ==================================================
     // POPULA A DUNGEON
