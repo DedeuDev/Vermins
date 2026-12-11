@@ -121,7 +121,7 @@ public class BossRogue : MonoBehaviour
         // so dentro do alcance da besta e com linha livre ate o Player.
         if (timerVeneno >= dados.cooldownVeneno &&
             distancia <= dados.alcanceBesta &&
-            BossTools.HasClearLine(PontoDeArremesso(), player.position))
+            TemLinhaLivreAtePlayer())
         {
             ArremessarVeneno();
         }
@@ -223,6 +223,18 @@ public class BossRogue : MonoBehaviour
             FrascoVenenoProjetil scriptFrasco = frascoObjeto.AddComponent<FrascoVenenoProjetil>();
             scriptFrasco.Inicializar(pontoOrigem, player.position, dados.prefabPocaVeneno);
         }
+    }
+
+    // Ian: as paredes da sala do boss nao tem collider (medi em 11/12: um
+    // raio da mao do Ladino nao acerta nada nas 8 direcoes, mas o NavMesh
+    // acaba a 3,3 m). Por isso confiro as duas coisas: o raio de fisica pega
+    // prop e porta com collider, e o raio no NavMesh pega a parede.
+    private bool TemLinhaLivreAtePlayer()
+    {
+        if (!BossTools.HasClearLine(PontoDeArremesso(), player.position))
+            return false;
+
+        return !agent.isOnNavMesh || !agent.Raycast(player.position, out _);
     }
 
     // Ian: a mesma origem pra conferir a linha livre e pra arremessar.
