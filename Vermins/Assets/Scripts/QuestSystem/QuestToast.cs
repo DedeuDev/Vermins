@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Arquivo do Ian. Aviso no alto da tela quando a quest anda: missao
@@ -51,6 +52,16 @@ public class QuestToast : MonoBehaviour
 
         if (group != null)
             group.alpha = 0f;
+
+        // O Canvas vai junto pro MainMenu e pras Opcoes, e o aviso que
+        // estava na tela aparecia por cima do menu. La ele some.
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    private void HandleSceneLoaded(Scene cena, LoadSceneMode modo)
+    {
+        if (cena.name == "MainMenu" || cena.name == "Options")
+            Hide();
     }
 
     private void Update()
@@ -96,6 +107,16 @@ public class QuestToast : MonoBehaviour
 
     private void HandleQuestUpdated()
     {
+        // O load do save e o New Game trocam todas as quests de uma vez. Antes
+        // isso virava "Missao concluida" ou "Nova missao" falso logo depois
+        // de carregar. Ai so atualizo a foto e tiro o aviso da tela.
+        if (QuestManager.Instance.IsRestoring)
+        {
+            TakeSnapshot();
+            Hide();
+            return;
+        }
+
         string message = FindChange();
 
         TakeSnapshot();
@@ -188,8 +209,18 @@ public class QuestToast : MonoBehaviour
         group.alpha = 0f;
     }
 
+    private void Hide()
+    {
+        showing = false;
+
+        if (group != null)
+            group.alpha = 0f;
+    }
+
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+
         if (subscribed && QuestManager.Instance != null)
             QuestManager.Instance.OnQuestUpdated -= HandleQuestUpdated;
 

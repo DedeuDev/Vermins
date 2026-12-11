@@ -382,6 +382,11 @@ public class QuestManager : MonoBehaviour
 
     public event Action OnQuestUpdated;
 
+    // Ian: true so durante o aviso de um load do save ou de um New Game.
+    // O QuestToast le isto pra nao anunciar como novidade o que so foi
+    // restaurado ou zerado.
+    public bool IsRestoring { get; private set; }
+
     // ==================================================
     // COMPATIBILIDADE QUEST 1
     // ==================================================
@@ -1028,7 +1033,9 @@ public class QuestManager : MonoBehaviour
             quest?.ResetQuest();
         }
 
+        IsRestoring = true;
         NotifyQuestUpdated();
+        IsRestoring = false;
     }
 
     // Ian: exporto e importo o estado das quests pelo nome dos enums para o
@@ -1202,7 +1209,9 @@ public class QuestManager : MonoBehaviour
             }
         }
 
+        IsRestoring = true; // Ian: ver o IsRestoring
         NotifyQuestUpdated();
+        IsRestoring = false;
     }
 
     [ContextMenu("DEBUG/Reset All Quests")]
