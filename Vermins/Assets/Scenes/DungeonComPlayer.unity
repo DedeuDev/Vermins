@@ -148,6 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03f5cf66ca5290f46b08a718f29ed715, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneLoader
+  continueButton: {fileID: 0}
 --- !u!4 &35283289
 Transform:
   m_ObjectHideFlags: 0
@@ -5351,7 +5352,6 @@ GameObject:
   - component: {fileID: 1856224875}
   - component: {fileID: 1856224874}
   - component: {fileID: 1856224873}
-  - component: {fileID: 1856224872}
   m_Layer: 5
   m_Name: InventoryPanel
   m_TagString: Untagged
@@ -5359,21 +5359,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
---- !u!114 &1856224872
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1856224871}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c23f7b762b9869d45b230ad59be9aef4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::InventoryUI
-  inventory: {fileID: 1987949126}
-  inventoryPanel: {fileID: 1856224871}
-  slotGrid: {fileID: 1671615017}
 --- !u!114 &1856224873
 MonoBehaviour:
   m_ObjectHideFlags: 0
