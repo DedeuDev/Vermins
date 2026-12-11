@@ -16,6 +16,11 @@ public class BossSacerdote : MonoBehaviour
     private float timerMeteoro = 0f;
     private bool estaExecutandoAcao = false;
 
+    // Ian: avisos e meteoro que estao na tela agora. Sem pai, eles ficavam
+    // congelados na sala quando o boss morria ou o BossRoomLeash desligava
+    // a IA no meio do ataque. O OnDisable apaga o que sobrar.
+    private readonly List<GameObject> avisosAtivos = new List<GameObject>();
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -125,6 +130,7 @@ public class BossSacerdote : MonoBehaviour
             if (renAviso != null) renAviso.material.color = new Color(1f, 0.1f, 0.5f, 0.6f);
 
             circulosAviso.Add(circuloAviso);
+            avisosAtivos.Add(circuloAviso);
         }
 
         float tempoDecorrido = 0f;
@@ -148,6 +154,7 @@ public class BossSacerdote : MonoBehaviour
         {
             if (circulo != null) Destroy(circulo);
         }
+        avisosAtivos.Clear();
 
         // Ian: cada circulo que pegava o Player dava 35. Com 10 circulos de
         // 1,5 m num raio de 8 m, eles se sobrepoem e o Player levava 70 ou
@@ -215,6 +222,7 @@ public class BossSacerdote : MonoBehaviour
 
         GameObject linhaAviso = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Destroy(linhaAviso.GetComponent<Collider>());
+        avisosAtivos.Add(linhaAviso);
         
         float comprimentoRaio = 15f;
         Vector3 chaoBoss = BossTools.GroundBelow(transform.position, transform.position.y); // Ian: linha no chao
@@ -228,6 +236,7 @@ public class BossSacerdote : MonoBehaviour
         yield return new WaitForSeconds(dados.tempoAvisoZoltraak);
 
         if (linhaAviso != null) Destroy(linhaAviso);
+        avisosAtivos.Clear();
 
         Debug.Log("<color=blue>[SACERDOTE] ZOLTRAAK DISPARADO!</color>");
 
@@ -303,6 +312,7 @@ public class BossSacerdote : MonoBehaviour
         GameObject circuloAviso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Destroy(circuloAviso.GetComponent<Collider>());
         circuloAviso.transform.position = pontoImpacto;
+        avisosAtivos.Add(circuloAviso);
 
         float diametro = dados.raioMeteoro * 2f;
         circuloAviso.transform.localScale = new Vector3(diametro, 0.02f, diametro);
@@ -332,6 +342,8 @@ public class BossSacerdote : MonoBehaviour
                 renMeteoro.material.color = new Color(0.5f, 0.1f, 1f, 1f);
             }
         }
+
+        avisosAtivos.Add(meteoroObj);
 
         // Orienta o meteoro na direção da trajetória diagonal (útil se você usar um prefab com frente/cauda)
         Vector3 trajetorias = posicaoFinalMeteoro - posicaoInicialMeteoro;
@@ -368,6 +380,7 @@ public class BossSacerdote : MonoBehaviour
         // Remove o aviso e o projétil em queda
         if (circuloAviso != null) Destroy(circuloAviso);
         if (meteoroObj != null) Destroy(meteoroObj);
+        avisosAtivos.Clear();
 
         // 3. Explosão / Impacto final
         Debug.Log("<color=magenta>[SACERDOTE] IMPACTO DO METEORO DE MAGIA!</color>");
@@ -402,5 +415,25 @@ public class BossSacerdote : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
         agent.isStopped = false;
         estaExecutandoAcao = false;
+    }
+
+    // Ian: desligar o componente nao para corrotina. O BossRoomLeash so faz
+    // enabled = false, entao o ataque seguia rodando com a IA desligada e
+    // o boss morto deixava o aviso parado na sala. Aqui paro tudo, apago o
+    // que sobrou e libero o agente.
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+
+        foreach (GameObject aviso in avisosAtivos)
+        {
+            if (aviso != null) Destroy(aviso);
+        }
+        avisosAtivos.Clear();
+
+        estaExecutandoAcao = false;
+
+        if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
+            agent.isStopped = false;
     }
 }

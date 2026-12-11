@@ -293,6 +293,21 @@ public class BossRogue : MonoBehaviour
         }
     }
 
+    // Ian: desligar o componente nao para corrotina. Com o BossRoomLeash
+    // desligando a IA (ou o boss morrendo) no meio da invisibilidade, o
+    // Ladino seguia invisivel e rapido. Aqui paro e devolvo o normal.
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+
+        if (estaInvisivel)
+        {
+            if (modeloRenderers != null) DefinirVisibilidade(true);
+            if (agent != null && dados != null) agent.speed = dados.velocidadeNativo;
+            estaInvisivel = false;
+        }
+    }
+
     private void OnDestroy()
     {
         if (stats != null)

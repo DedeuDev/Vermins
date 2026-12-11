@@ -22,6 +22,7 @@ public class BossMonge : MonoBehaviour
     private bool estaExecutandoAcao = false;
     private bool escudoAtivo = false;
     private GameObject instanciaEscudo;
+    private GameObject indicadorChao; // Ian: guardado pro OnDisable apagar
 
     // Propriedade pública para consulta em outros scripts
     public bool EscudoAtivo => escudoAtivo;
@@ -147,7 +148,7 @@ public class BossMonge : MonoBehaviour
         posicaoImpacto.y = 0.05f; // Mantém rente ao chão
 
         // 1. Criar Indicador Visual Temporário de Canalização no chão
-        GameObject indicadorChao = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        indicadorChao = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Destroy(indicadorChao.GetComponent<Collider>()); // Sem colisão
         
         indicadorChao.transform.position = posicaoImpacto;
@@ -288,6 +289,17 @@ public class BossMonge : MonoBehaviour
 
     private void OnDisable()
     {
+        // Ian: desligar o componente nao para corrotina. Com o BossRoomLeash
+        // desligando a IA (ou o boss morrendo) no meio do terremoto, o
+        // circulo laranja ficava parado na sala e o escudo seguia ligado.
+        StopAllCoroutines();
+
+        if (indicadorChao != null) Destroy(indicadorChao);
+        if (instanciaEscudo != null) Destroy(instanciaEscudo);
+
+        escudoAtivo = false;
+        estaExecutandoAcao = false;
+
         Health minhaVida = GetComponent<Health>();
         if (minhaVida != null)
         {
