@@ -1352,6 +1352,14 @@ public class ModularDungeonGenerator : MonoBehaviour
             roomExitSockets
         );
 
+        int finalRoomSocketCount =
+            Mathf.Max(
+                1,
+                finalRoomPrefab
+                    .GetComponentsInChildren<DungeonSocket>(true)
+                    .Length
+            );
+
         foreach (
             DungeonSocket roomExit
             in roomExitSockets
@@ -1423,9 +1431,13 @@ public class ModularDungeonGenerator : MonoBehaviour
                     in corridorExits
                 )
                 {
+                    // Ian: a sala final cabe ou nao cabe; o unico sorteio e
+                    // qual socket dela encaixa. Antes eram 30 tentativas, e com
+                    // o EndRoom de 1 socket eram 30 vezes a mesma conta. Agora
+                    // testo cada socket dela uma vez.
                     for (
                         int finalAttempt = 0;
-                        finalAttempt < attemptsPerSocket;
+                        finalAttempt < finalRoomSocketCount;
                         finalAttempt++
                     )
                     {
@@ -1437,7 +1449,8 @@ public class ModularDungeonGenerator : MonoBehaviour
                                 corridorExit,
                                 finalRoomPrefab,
                                 out finalRoom,
-                                out finalEntrance
+                                out finalEntrance,
+                                finalAttempt
                             );
 
                         if (!finalPlaced)
@@ -2114,7 +2127,8 @@ public class ModularDungeonGenerator : MonoBehaviour
         DungeonSocket targetSocket,
         DungeonModule prefab,
         out DungeonModule placedModule,
-        out DungeonSocket placedSocket
+        out DungeonSocket placedSocket,
+        int fixedSocketIndex = -1
     )
     {
         placedModule = null;
@@ -2172,13 +2186,20 @@ public class ModularDungeonGenerator : MonoBehaviour
             return false;
         }
 
+        // Ian: fixedSocketIndex escolhe o socket em vez de sortear (a sala
+        // final testa um por um).
         DungeonSocket candidateSocket =
-            compatibleSockets[
-                Random.Range(
-                    0,
+            fixedSocketIndex >= 0
+                ? compatibleSockets[
+                    fixedSocketIndex %
                     compatibleSockets.Count
-                )
-            ];
+                ]
+                : compatibleSockets[
+                    Random.Range(
+                        0,
+                        compatibleSockets.Count
+                    )
+                ];
 
         AlignModule(
             candidate,
@@ -2186,7 +2207,8 @@ public class ModularDungeonGenerator : MonoBehaviour
             targetSocket
         );
 
-        Physics.SyncTransforms();
+        // Ian: tirei o Physics.SyncTransforms() daqui. O IsPlacementValid
+        // logo abaixo ja chama, e eram 2 seguidos por candidato.
 
         if (
             !IsPlacementValid(
@@ -2648,6 +2670,10 @@ public class ModularDungeonGenerator : MonoBehaviour
 
         if (Application.isPlaying)
         {
+            // Ian: o Destroy so termina no fim do frame. Sem desligar, o
+            // modulo rejeitado seguia ativo, com collider e luz, ate o fim
+            // do frame da geracao: medi 1951 em 20 dungeons.
+            obj.SetActive(false);
             Destroy(obj);
         }
         else
