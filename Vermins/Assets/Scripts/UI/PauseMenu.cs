@@ -13,6 +13,11 @@ public class PauseMenu : MonoBehaviour
         if (GameOverScreen.IsOpen)
             return;
 
+        // Ian: sem teclado ligado o Keyboard.current e nulo e isto estourava
+        // NullReference todo frame nas 4 cenas de jogo.
+        if (Keyboard.current == null)
+            return;
+
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             // Ian: sem pausa nem opcoes na tela, o Esc fecha primeiro a tela de
