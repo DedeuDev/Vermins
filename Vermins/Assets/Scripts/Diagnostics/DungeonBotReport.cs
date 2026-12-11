@@ -1,3 +1,5 @@
+// So o DungeonBot usa, e ele so existe no editor e na Development.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -174,3 +176,4 @@ public class DungeonBotReport
         return path;
     }
 }
+#endif

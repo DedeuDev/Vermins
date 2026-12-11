@@ -1,3 +1,6 @@
+// O bot so existe no editor e na build Development (F3). Na Release ele
+// nem compila: antes as ~2000 linhas iam junto e o ResetStatics rodava.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -1972,3 +1975,4 @@ public class DungeonBot : MonoBehaviour
             Screen.width * 0.7f, 36f * scale), hudText, hudStyle);
     }
 }
+#endif

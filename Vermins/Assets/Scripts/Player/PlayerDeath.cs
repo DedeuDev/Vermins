@@ -84,13 +84,16 @@ public class PlayerDeath : MonoBehaviour
         yield return screen.FadeIn(fadeDuration);
 
         // O bot joga sozinho e nao clica: com ele rodando, a rodada
-        // seguinte comeca quando a cena voltar, como antes da tela.
+        // seguinte comeca quando a cena voltar, como antes da tela. Na
+        // Release o bot nem compila.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (DungeonBot.IsRunning)
         {
             yield return new WaitForSecondsRealtime(holdDuration);
             screen.Retry();
             yield break;
         }
+#endif
 
         screen.Open();
     }

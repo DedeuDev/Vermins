@@ -38,6 +38,11 @@ public class EnemyHealthDebug : MonoBehaviour
     [Tooltip("Quanto da barra a parte clara desce por segundo (1 = a barra toda).")]
     [SerializeField] private float trailSpeed = 0.8f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Na build Release o componente fica so com os campos acima, pro
+    // Player.prefab nao perder o script, e sem Update nenhum: antes o
+    // Update rodava todo frame la procurando alvo pra uma barra que o
+    // OnGUI nem desenhava.
     private ContextualCursor cursor;
     private PlayerCombat combat;
 
@@ -90,11 +95,9 @@ public class EnemyHealthDebug : MonoBehaviour
         {
             shown = alvo;
             trailFill = alvo != null ? alvo.Normalized : 0f;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
             // So monta o nome quando o alvo troca, nunca por frame.
             nameText = alvo != null ? CleanName(alvo.gameObject.name) : string.Empty;
             shownCurrent = -1;
-#endif
             return;
         }
 
@@ -136,7 +139,6 @@ public class EnemyHealthDebug : MonoBehaviour
         return clone >= 0 ? nome.Substring(0, clone).TrimEnd() : nome;
     }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
     // Tela de referencia de 1080 de altura, igual ao PlayerDebugHUD. No
     // topo e no centro: o painel de missao do Eduardo fica na esquerda
     // (276 a 764 px), o HUD de debug na direita e o dialogo embaixo.
