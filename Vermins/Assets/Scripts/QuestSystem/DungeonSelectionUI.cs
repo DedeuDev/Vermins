@@ -85,6 +85,17 @@ public class DungeonSelectionUI : MonoBehaviour
 
         EscapeClose.Watch(selectionPanel, Close); // Ian: o Esc faz o mesmo que o fechar, sem abrir a pausa
 
+        // Ian: o Canvas e o DontDestroyOnLoad da QuestUI, entao o painel
+        // aberto ia junto pra proxima cena. Abrir a escolha na HUB e ir pro
+        // MainMenu deixava os botoes de dungeon por cima do menu, e dava
+        // pra entrar numa dungeon dali. Toda cena nova fecha o painel.
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+
+        Close();
+    }
+
+    private void HandleSceneLoaded(Scene cena, LoadSceneMode modo)
+    {
         Close();
     }
 
@@ -224,13 +235,17 @@ public class DungeonSelectionUI : MonoBehaviour
             quest1State !=
             QuestState.NotStarted;
 
+        // Ian: abria quando a quest anterior fechava, antes de aceitar a
+        // proxima com o Capitao. Dava pra matar o boss 2 sem a quest 2
+        // ativa, e o BossQuestObjective nao conta nada sem ela. Agora a
+        // dungeon abre quando a quest dela ja foi aceita.
         bool dungeon2Unlocked =
-            quest1State ==
-            QuestState.Completed;
+            quest2State !=
+            QuestState.NotStarted;
 
         bool dungeon3Unlocked =
-            quest2State ==
-            QuestState.Completed;
+            quest3State !=
+            QuestState.NotStarted;
 
         // ========================================
         // MISSÃO ATUAL
@@ -446,6 +461,8 @@ public class DungeonSelectionUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded; // Ian
+
         if (dungeon1Button != null)
         {
             dungeon1Button.onClick.RemoveListener(
