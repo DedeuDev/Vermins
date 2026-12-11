@@ -97,7 +97,11 @@ public class BossSacerdote : MonoBehaviour
 
         int quantidadeArmadilhas = 10;
         float raioEspalhamento = 8f;
-        Vector3 centroArena = player.position;
+
+        // Ian: os circulos somavam 0,05 no y do Player, que fica no meio do
+        // corpo, e boiavam a 1 m do chao. Agora cada um desce pro chao
+        // embaixo dele; sem chao, fica na altura do chao do Player.
+        Vector3 centroArena = BossTools.GroundBelow(player.position, player.position.y);
         List<Vector3> posicoesAlvo = new List<Vector3>();
         List<GameObject> circulosAviso = new List<GameObject>();
         float raioIndividual = dados.raioArmadilha * 0.6f;
@@ -105,7 +109,9 @@ public class BossSacerdote : MonoBehaviour
         for (int i = 0; i < quantidadeArmadilhas; i++)
         {
             Vector2 offsetAleatorio = Random.insideUnitCircle * raioEspalhamento;
-            Vector3 posicaoAlvo = centroArena + new Vector3(offsetAleatorio.x, 0.05f, offsetAleatorio.y);
+            Vector3 posicaoAlvo = centroArena + new Vector3(offsetAleatorio.x, 0f, offsetAleatorio.y);
+            posicaoAlvo = BossTools.GroundBelow(posicaoAlvo, centroArena.y);
+            posicaoAlvo.y += 0.05f;
             posicoesAlvo.Add(posicaoAlvo);
 
             GameObject circuloAviso = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -143,6 +149,11 @@ public class BossSacerdote : MonoBehaviour
             if (circulo != null) Destroy(circulo);
         }
 
+        // Ian: cada circulo que pegava o Player dava 35. Com 10 circulos de
+        // 1,5 m num raio de 8 m, eles se sobrepoem e o Player levava 70 ou
+        // 105 de uma vez. Agora e um acerto so por magia.
+        bool acertouPlayer = false;
+
         foreach (var posicaoAlvo in posicoesAlvo)
         {
             if (dados.prefabPilarFogo != null)
@@ -166,8 +177,9 @@ public class BossSacerdote : MonoBehaviour
             Vector3 posicaoNoChaoPlayer = player.position;
             posicaoNoChaoPlayer.y = posicaoAlvo.y;
             
-            if (Vector3.Distance(posicaoAlvo, posicaoNoChaoPlayer) <= raioIndividual)
+            if (!acertouPlayer && Vector3.Distance(posicaoAlvo, posicaoNoChaoPlayer) <= raioIndividual)
             {
+                acertouPlayer = true;
                 Health vidaPlayer = player.GetComponentInParent<Health>();
                 if (vidaPlayer != null) vidaPlayer.TakeDamage(dados.danoArmadilha, gameObject); // Ian: origem pro bote
             }
@@ -184,8 +196,19 @@ public class BossSacerdote : MonoBehaviour
         estaExecutandoAcao = true;
         agent.isStopped = true;
 
-        Vector3 direcaoTiro = (player.position - transform.position).normalized;
+        // Ian: normalizava antes de zerar o y, entao o raio saia mais curto
+        // que 1 e, com o Player em cima do boss, virava vetor zero. Zero o
+        // y primeiro e, sem direcao, atiro pra frente do boss.
+        Vector3 direcaoTiro = player.position - transform.position;
         direcaoTiro.y = 0f;
+
+        if (direcaoTiro.sqrMagnitude < 0.0001f)
+        {
+            direcaoTiro = transform.forward;
+            direcaoTiro.y = 0f;
+        }
+
+        direcaoTiro.Normalize();
         transform.rotation = Quaternion.LookRotation(direcaoTiro);
 
         Debug.Log("<color=cyan>[SACERDOTE] Preparando ZOLTRAAK!</color>");
@@ -194,7 +217,8 @@ public class BossSacerdote : MonoBehaviour
         Destroy(linhaAviso.GetComponent<Collider>());
         
         float comprimentoRaio = 15f;
-        linhaAviso.transform.position = transform.position + direcaoTiro * (comprimentoRaio / 2f) + Vector3.up * 0.05f;
+        Vector3 chaoBoss = BossTools.GroundBelow(transform.position, transform.position.y); // Ian: linha no chao
+        linhaAviso.transform.position = chaoBoss + direcaoTiro * (comprimentoRaio / 2f) + Vector3.up * 0.05f;
         linhaAviso.transform.rotation = Quaternion.LookRotation(direcaoTiro);
         linhaAviso.transform.localScale = new Vector3(0.4f, 0.02f, comprimentoRaio);
 
@@ -264,7 +288,8 @@ public class BossSacerdote : MonoBehaviour
         }
 
         // Define o ponto de impacto no chão (com leve ajuste de altura para não clipar)
-        Vector3 pontoImpacto = player.position;
+        // Ian: era o y do Player + 0,05, a 1 m do chao. Agora e o chao embaixo dele.
+        Vector3 pontoImpacto = BossTools.GroundBelow(player.position, player.position.y);
         pontoImpacto.y += 0.05f;
 
         // Ponto inicial logo acima da cabeça do Sacerdote

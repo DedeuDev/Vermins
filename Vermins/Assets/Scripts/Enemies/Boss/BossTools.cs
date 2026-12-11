@@ -1,0 +1,62 @@
+using UnityEngine;
+
+/// <summary>
+/// Contas que os bosses e os projeteis do Ladino repetiam, cada um do seu
+/// jeito: achar o chao embaixo de um ponto.
+///
+/// O jeito antigo errava de dois modos. O Sacerdote somava 0,05 no y do
+/// Player, que fica no meio do corpo (~1,04 m), entao os avisos boiavam a
+/// 1 m do chao. O frasco do Ladino usava RaycastAll sem ignorar trigger e
+/// parava no PlacementBounds de cada sala, um trigger com o topo a 3 m:
+/// a poca nascia no ar.
+///
+/// Uso um buffer fixo pra nao gerar lixo, mesmo sendo chamado so no
+/// ataque.
+/// </summary>
+public static class BossTools
+{
+    private static readonly RaycastHit[] hits = new RaycastHit[16];
+
+    /// <summary>
+    /// O chao mais alto embaixo do ponto, ignorando trigger e quem anda
+    /// (Player, inimigo e boss). Sem chao, devolve o ponto com y = fallbackY.
+    /// </summary>
+    public static Vector3 GroundBelow(Vector3 ponto, float fallbackY)
+    {
+        // Saio 2 m acima do ponto: o pivo do Player fica a ~1 m do chao,
+        // entao o raio comeca a ~3 m, abaixo do teto das salas.
+        Vector3 origem = ponto + Vector3.up * 2f;
+
+        int total = Physics.RaycastNonAlloc(
+            origem, Vector3.down, hits, 10f, ~0, QueryTriggerInteraction.Ignore);
+
+        float melhor = float.MaxValue;
+        Vector3 chao = new Vector3(ponto.x, fallbackY, ponto.z);
+
+        for (int i = 0; i < total; i++)
+        {
+            if (hits[i].distance >= melhor || IsActor(hits[i].collider.transform))
+                continue;
+
+            melhor = hits[i].distance;
+            chao = hits[i].point;
+        }
+
+        return chao;
+    }
+
+    /// <summary>
+    /// Se o collider e de alguem que anda. Subo pelos pais porque o collider
+    /// do modelo do boss e filho Untagged; so a raiz tem a tag Boss.
+    /// </summary>
+    public static bool IsActor(Transform quem)
+    {
+        for (Transform t = quem; t != null; t = t.parent)
+        {
+            if (t.CompareTag("Player") || t.CompareTag("Enemy") || t.CompareTag("Boss"))
+                return true;
+        }
+
+        return false;
+    }
+}
