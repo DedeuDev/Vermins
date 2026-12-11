@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Contas que os bosses e os projeteis do Ladino repetiam, cada um do seu
-/// jeito: achar o chao embaixo de um ponto e ver se tem parede no meio.
+/// jeito: achar o chao embaixo de um ponto, ver se tem parede no meio e
+/// pintar os avisos.
 ///
 /// O jeito antigo errava de dois modos. O Sacerdote somava 0,05 no y do
 /// Player, que fica no meio do corpo (~1,04 m), entao os avisos boiavam a
@@ -16,6 +17,11 @@ using UnityEngine;
 public static class BossTools
 {
     private static readonly RaycastHit[] hits = new RaycastHit[16];
+
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static Material warningMaterial;
+    private static bool warningMaterialLoaded;
+    private static MaterialPropertyBlock block;
 
     /// <summary>
     /// O chao mais alto embaixo do ponto, ignorando trigger e quem anda
@@ -67,6 +73,36 @@ public static class BossTools
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Pinta um primitivo de aviso ou de efeito do boss. Antes cada um fazia
+    /// renderer.material.color, que clona o material e nunca e destruido:
+    /// uma Chuva de Fogo vazava ate 20 materiais. E o Lit opaco ignorava o
+    /// alfa, entao o aviso "semitransparente" saia solido. Agora todos
+    /// dividem o AvisoDoBoss (Resources, URP Unlit transparente) e a cor vai
+    /// num MaterialPropertyBlock.
+    /// </summary>
+    public static void Paint(Renderer alvo, Color cor)
+    {
+        if (alvo == null)
+            return;
+
+        if (!warningMaterialLoaded)
+        {
+            warningMaterial = Resources.Load<Material>("AvisoDoBoss");
+            warningMaterialLoaded = true;
+        }
+
+        // Sem o asset, fica o material padrao do primitivo, sem clonar.
+        if (warningMaterial != null)
+            alvo.sharedMaterial = warningMaterial;
+
+        if (block == null)
+            block = new MaterialPropertyBlock();
+
+        block.SetColor(BaseColorId, cor);
+        alvo.SetPropertyBlock(block);
     }
 
     /// <summary>

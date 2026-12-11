@@ -126,8 +126,8 @@ public class BossSacerdote : MonoBehaviour
             float diametro = raioIndividual * 2f;
             circuloAviso.transform.localScale = new Vector3(diametro, 0.02f, diametro);
 
-            Renderer renAviso = circuloAviso.GetComponent<Renderer>();
-            if (renAviso != null) renAviso.material.color = new Color(1f, 0.1f, 0.5f, 0.6f);
+            // Ian: material compartilhado e transparente, sem clonar (BossTools.Paint).
+            BossTools.Paint(circuloAviso.GetComponent<Renderer>(), new Color(1f, 0.1f, 0.5f, 0.6f));
 
             circulosAviso.Add(circuloAviso);
             avisosAtivos.Add(circuloAviso);
@@ -175,8 +175,7 @@ public class BossSacerdote : MonoBehaviour
                 pilarFallback.transform.position = posicaoAlvo + Vector3.up * 2f;
                 pilarFallback.transform.localScale = new Vector3(raioIndividual * 1.5f, 4f, raioIndividual * 1.5f);
                 
-                Renderer renPilar = pilarFallback.GetComponent<Renderer>();
-                if (renPilar != null) renPilar.material.color = Color.red;
+                BossTools.Paint(pilarFallback.GetComponent<Renderer>(), Color.red); // Ian: sem clonar
                 
                 Destroy(pilarFallback, 0.6f);
             }
@@ -230,8 +229,7 @@ public class BossSacerdote : MonoBehaviour
         linhaAviso.transform.rotation = Quaternion.LookRotation(direcaoTiro);
         linhaAviso.transform.localScale = new Vector3(0.4f, 0.02f, comprimentoRaio);
 
-        Renderer renLinha = linhaAviso.GetComponent<Renderer>();
-        if (renLinha != null) renLinha.material.color = new Color(0f, 0.8f, 1f, 0.7f);
+        BossTools.Paint(linhaAviso.GetComponent<Renderer>(), new Color(0f, 0.8f, 1f, 0.7f)); // Ian: sem clonar
 
         yield return new WaitForSeconds(dados.tempoAvisoZoltraak);
 
@@ -252,8 +250,7 @@ public class BossSacerdote : MonoBehaviour
             feixe.transform.rotation = Quaternion.LookRotation(direcaoTiro);
             feixe.transform.localScale = new Vector3(0.6f, 0.6f, comprimentoRaio);
             
-            Renderer renFeixe = feixe.GetComponent<Renderer>();
-            if (renFeixe != null) renFeixe.material.color = Color.cyan;
+            BossTools.Paint(feixe.GetComponent<Renderer>(), Color.cyan); // Ian: sem clonar
             
             Destroy(feixe, 0.2f);
         }
@@ -317,11 +314,7 @@ public class BossSacerdote : MonoBehaviour
         float diametro = dados.raioMeteoro * 2f;
         circuloAviso.transform.localScale = new Vector3(diametro, 0.02f, diametro);
 
-        Renderer renAviso = circuloAviso.GetComponent<Renderer>();
-        if (renAviso != null)
-        {
-            renAviso.material.color = new Color(0.65f, 0.15f, 1f, 0.55f);
-        }
+        BossTools.Paint(circuloAviso.GetComponent<Renderer>(), new Color(0.65f, 0.15f, 1f, 0.55f)); // Ian: sem clonar
 
         // 2. Cria o meteoro acima da cabeça do boss
         GameObject meteoroObj;
@@ -336,11 +329,7 @@ public class BossSacerdote : MonoBehaviour
             meteoroObj.transform.position = posicaoInicialMeteoro;
             meteoroObj.transform.localScale = Vector3.one * 1.4f;
 
-            Renderer renMeteoro = meteoroObj.GetComponent<Renderer>();
-            if (renMeteoro != null)
-            {
-                renMeteoro.material.color = new Color(0.5f, 0.1f, 1f, 1f);
-            }
+            BossTools.Paint(meteoroObj.GetComponent<Renderer>(), new Color(0.5f, 0.1f, 1f, 1f)); // Ian: sem clonar
         }
 
         avisosAtivos.Add(meteoroObj);
@@ -390,11 +379,7 @@ public class BossSacerdote : MonoBehaviour
         explosaoFallback.transform.position = pontoImpacto;
         explosaoFallback.transform.localScale = Vector3.one * (dados.raioMeteoro * 1.2f);
 
-        Renderer renExplosao = explosaoFallback.GetComponent<Renderer>();
-        if (renExplosao != null)
-        {
-            renExplosao.material.color = new Color(0.8f, 0.3f, 1f, 0.8f);
-        }
+        BossTools.Paint(explosaoFallback.GetComponent<Renderer>(), new Color(0.8f, 0.3f, 1f, 0.8f)); // Ian: sem clonar
 
         Destroy(explosaoFallback, 0.35f);
 

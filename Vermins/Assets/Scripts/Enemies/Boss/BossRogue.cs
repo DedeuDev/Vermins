@@ -217,11 +217,7 @@ public class BossRogue : MonoBehaviour
             Destroy(frascoObjeto.GetComponent<SphereCollider>());
 
             // Aplica a cor verde ao frasco
-            Renderer rend = frascoObjeto.GetComponent<Renderer>();
-            if (rend != null)
-            {
-                rend.material.color = Color.green;
-            }
+            BossTools.Paint(frascoObjeto.GetComponent<Renderer>(), Color.green); // Ian: sem clonar
 
             // Adiciona e inicializa o script de trajetória em arco
             FrascoVenenoProjetil scriptFrasco = frascoObjeto.AddComponent<FrascoVenenoProjetil>();

@@ -156,11 +156,8 @@ public class BossMonge : MonoBehaviour
         indicadorChao.transform.localScale = new Vector3(0.1f, 0.01f, 0.1f); // Começa pequeno
 
         // Mudar cor do indicador temporário
-        Renderer rendererIndicador = indicadorChao.GetComponent<Renderer>();
-        if (rendererIndicador != null)
-        {
-            rendererIndicador.material.color = new Color(1f, 0.3f, 0f, 0.5f); // Laranja semi-transparente
-        }
+        // Ian: material compartilhado e transparente, sem clonar (BossTools.Paint).
+        BossTools.Paint(indicadorChao.GetComponent<Renderer>(), new Color(1f, 0.3f, 0f, 0.5f)); // Laranja semi-transparente
 
         // Animação de crescimento durante a canalização (0.6s)
         float tempoCanalizacao = 0.6f;
@@ -231,11 +228,7 @@ public class BossMonge : MonoBehaviour
             instanciaEscudo.transform.localPosition = Vector3.zero;
             instanciaEscudo.transform.localScale = new Vector3(2.5f, 2.5f, 2.5f);
 
-            Renderer ren = instanciaEscudo.GetComponent<Renderer>();
-            if (ren != null)
-            {
-                ren.material.color = new Color(0f, 0.8f, 1f, 0.4f);
-            }
+            BossTools.Paint(instanciaEscudo.GetComponent<Renderer>(), new Color(0f, 0.8f, 1f, 0.4f)); // Ian: sem clonar
         }
 
         // Pulso visual durante o tempo ativo
