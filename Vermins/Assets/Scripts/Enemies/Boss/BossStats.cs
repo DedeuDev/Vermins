@@ -24,6 +24,7 @@ public class BossStats : MonoBehaviour
     private UnityEvent onBossDerrotado;
 
     private float vidaAtual;
+    private Health vida;
 
     public event Action<int> OnMudancaFase;
 
@@ -58,6 +59,9 @@ public class BossStats : MonoBehaviour
         {
             gameObject.AddComponent<BossHealth>();
         }
+
+        // Ian: o BossHealth exige um Health, entao aqui ele ja existe.
+        vida = GetComponent<Health>();
     }
 
     // ==================================================
@@ -80,6 +84,13 @@ public class BossStats : MonoBehaviour
     // UPDATE
     // ==================================================
 
+    // Ian: Y e U sao atalhos de teste. Na build Release eles continuavam
+    // ligados, ate com o jogo pausado: Y tira 45% e U 75%, entao Y+U
+    // matava o boss sem golpe nenhum e sem passar pelo Health (sem som,
+    // sem tombo). Agora so existem no editor e na Development, nao
+    // funcionam pausados e o dano entra pelo Health, o mesmo caminho do
+    // golpe do Player. O XP continua so no golpe do Player.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void Update()
     {
         if (EstaDerrotado)
@@ -89,6 +100,9 @@ public class BossStats : MonoBehaviour
             return;
 
         if (Keyboard.current == null)
+            return;
+
+        if (Time.timeScale <= 0f)
             return;
 
         // ========================================
@@ -106,7 +120,7 @@ public class BossStats : MonoBehaviour
                 "</color>"
             );
 
-            TomarDano(
+            AplicarDanoDeDebug(
                 dadosBoss.vidaMaxima * 0.45f
             );
         }
@@ -126,11 +140,23 @@ public class BossStats : MonoBehaviour
                 "</color>"
             );
 
-            TomarDano(
+            AplicarDanoDeDebug(
                 dadosBoss.vidaMaxima * 0.75f
             );
         }
     }
+
+    private void AplicarDanoDeDebug(
+        float quantidade
+    )
+    {
+        // O BossHealth repassa o dano do Health pro TomarDano.
+        if (vida != null)
+            vida.TakeDamage(quantidade);
+        else
+            TomarDano(quantidade);
+    }
+#endif
 
     // ==================================================
     // TOMAR DANO
