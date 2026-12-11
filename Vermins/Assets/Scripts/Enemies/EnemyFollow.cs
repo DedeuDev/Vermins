@@ -69,6 +69,10 @@ public class InimigoSeguir : MonoBehaviour
         if (vida != null && vida.IsDead)
         {
             agent.isStopped = true;
+            // Ian: o isStopped freia aos poucos e o corpo deslizava depois de
+            // morto. Zero a velocidade, como no Atacando.
+            if (agent.isOnNavMesh)
+                agent.velocity = Vector3.zero;
             return;
         }
 
@@ -82,6 +86,9 @@ public class InimigoSeguir : MonoBehaviour
         {
             CancelarEspera();
             CancelarInvestigacao();
+            // Ian: guardo onde viu o Player tambem no ataque, pra investigar
+            // o lugar certo se ele rolar pra longe.
+            ultimaPosicaoVistaPlayer = player.position;
             estadoAtual = EstadoInimigo.Atacando;
         }
         else if (distanciaPlayer <= dados.raioDetecao && temVisaoDireta)
@@ -93,7 +100,10 @@ public class InimigoSeguir : MonoBehaviour
         }
         else
         {
-            if (estadoAtual == EstadoInimigo.Perseguindo)
+            // Ian: o Atacando tambem vai investigar. Antes, rolar pra tras do
+            // inimigo no meio do ataque jogava ele no Patrulhando ainda com o
+            // isStopped do ataque, e sem ponto de patrulha ele ficava travado.
+            if (estadoAtual == EstadoInimigo.Perseguindo || estadoAtual == EstadoInimigo.Atacando)
             {
                 estadoAtual = EstadoInimigo.Investigando;
             }
@@ -128,7 +138,18 @@ public class InimigoSeguir : MonoBehaviour
         Vector3 olhosInimigo = transform.position + Vector3.up * 0.5f;
         Vector3 centroPlayer = player.position + Vector3.up * 0.5f;
 
-        return !Physics.Linecast(olhosInimigo, centroPlayer, camadaObstaculos);
+        if (Physics.Linecast(olhosInimigo, centroPlayer, camadaObstaculos))
+            return false;
+
+        // Ian: as paredes das salas da dungeon nao tem collider; a parede e
+        // a borda do NavMesh. Entao confiro a linha tambem pelo NavMesh, como
+        // no BossRogue. Medi nos Esgotos 1: com o Player a 2,8-4,8 m do outro
+        // lado da parede, 4 de 4 inimigos viam e davam a volta (5,9 m em
+        // 1,5 s); agora nenhum ve, e na mesma sala continuam vendo.
+        if (agent.isOnNavMesh && agent.Raycast(player.position, out _))
+            return false;
+
+        return true;
     }
 
     void ExecutingState()
