@@ -453,7 +453,6 @@ public class DungeonLightMap : MonoBehaviour
 
         Dispatch(dilate, groupsX, groupsY);
 
-        BakeComplete = true;
         BakeElapsedMilliseconds = (Stopwatch.GetTimestamp() - started) * 1000d / Stopwatch.Frequency;
 
         for (int i = 0; i < 3; i++)
@@ -491,6 +490,11 @@ public class DungeonLightMap : MonoBehaviour
 
         if (readBack) CollectActors();
         else Debug.LogWarning("DungeonLightMap: nao consegui ler as sondas; os atores ficam com o ambiente.", this);
+
+        // So aqui as sondas da CPU e a lista de atores valem. Antes eu marcava
+        // pronto logo depois do dilate, e quem lesse BakeComplete (o GIEnabled,
+        // o OnEnable) no meio do readback achava a lista de atores vazia.
+        BakeComplete = true;
 
         for (int frame = 1; frame <= fadeFrames && giEnabled; frame++)
         {
@@ -779,6 +783,14 @@ public class DungeonLightMap : MonoBehaviour
 
     private void OnDestroy()
     {
+        // Um readback ainda em voo lendo uma textura que eu libero aqui da erro
+        // ao sair da dungeon. Espero os pedidos (sao 3, de poucos frames) e
+        // tiro as texturas do global, pra nenhum shader ler textura destruida.
+        AsyncGPUReadback.WaitAllRequests();
+        for (int i = 0; i < 3; i++)
+            Shader.SetGlobalTexture(GlobalIrradianceIds[i], (Texture)null);
+        Shader.SetGlobalTexture(GlobalMapId, (Texture)null);
+
         ReleaseMap();
         if (captureMaterial != null) Destroy(captureMaterial);
 
