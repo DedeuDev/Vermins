@@ -29,8 +29,8 @@ public sealed class EscapeClose : MonoBehaviour
     public static int OpenCount => open.Count;
 
     /// <summary>
-    /// Liga o painel ao Esc. Chamar de novo no mesmo painel nao faz nada: na
-    /// HUB sao 2 InventoryUI apontando pro mesmo painel.
+    /// Liga o painel ao Esc. Chamar de novo no mesmo painel nao faz nada: o
+    /// painel fica com um EscapeClose so.
     /// </summary>
     public static void Watch(GameObject panel, Action fechar)
     {
