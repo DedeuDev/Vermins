@@ -145,7 +145,11 @@ public class BossMonge : MonoBehaviour
         Debug.Log("<color=orange>[MONGE] Canalizando TERREMOTO!</color>");
 
         Vector3 posicaoImpacto = pontoImpactoTerremoto != null ? pontoImpactoTerremoto.position : transform.position;
-        posicaoImpacto.y = 0.05f; // Mantém rente ao chão
+        // Ian: era y = 0,05 fixo, mas o chao das dungeons fica em ~0,13: o
+        // circulo e o EfeitoTerremoto nasciam 0,08 m abaixo do chao. Agora
+        // desco pro chao de verdade embaixo do ponto e somo os 0,05.
+        posicaoImpacto = BossTools.GroundBelow(posicaoImpacto, 0f);
+        posicaoImpacto.y += 0.05f; // Mantém rente ao chão
 
         // 1. Criar Indicador Visual Temporário de Canalização no chão
         indicadorChao = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
