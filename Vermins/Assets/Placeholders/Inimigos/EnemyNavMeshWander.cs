@@ -34,6 +34,10 @@ public class EnemyNavMeshWander : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool logProblems = false;
 
+    // Ian: um caminho so, reaproveitado. Antes saia um new NavMeshPath()
+    // por tentativa, ate 10 por frame quando nenhum destino fechava.
+    private NavMeshPath path;
+
     // ==================================================
     // AWAKE
     // ==================================================
@@ -41,6 +45,7 @@ public class EnemyNavMeshWander : MonoBehaviour
     private void Awake()
     {
         FindAgentIfNeeded();
+        path = new NavMeshPath();
     }
 
     // ==================================================
@@ -182,9 +187,6 @@ public class EnemyNavMeshWander : MonoBehaviour
             {
                 continue;
             }
-
-            NavMeshPath path =
-                new NavMeshPath();
 
             bool foundPath =
                 agent.CalculatePath(
