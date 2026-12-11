@@ -90,8 +90,25 @@ public class ChannelRing : MonoBehaviour
         circle[segments] = circle[0];
     }
 
+    private void OnEnable()
+    {
+        if (returnToHub != null)
+            returnToHub.OnCombatBlocked += HandleCombatBlocked;
+    }
+
+    // Cada T em combate reacende o anel vermelho do comeco, mesmo com o
+    // aviso de 2 s ainda ligado (antes o segundo T entre 0,5 e 2 s ficava
+    // sem resposta nenhuma na tela).
+    private void HandleCombatBlocked()
+    {
+        wasShowingWarning = false;
+    }
+
     private void OnDisable()
     {
+        if (returnToHub != null)
+            returnToHub.OnCombatBlocked -= HandleCombatBlocked;
+
         wasChanneling = false;
         wasShowingWarning = false;
         warningStartTime = -1f;

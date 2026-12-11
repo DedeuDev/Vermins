@@ -38,6 +38,11 @@ public class ReturnToHub : MonoBehaviour
     public bool IsChanneling => isChanneling;
     public bool IsInCombat => Time.time < lastCombatTime + combatDuration;
     public bool ShowCombatWarning => Time.time < combatWarningUntil;
+
+    // T apertado em combate. O ShowCombatWarning fica ligado 2 s, entao um
+    // segundo T nesse meio tempo nao virava borda nova e o anel vermelho nao
+    // voltava. O ChannelRing escuta isto pra reacender a cada T.
+    public event System.Action OnCombatBlocked;
     public float ChannelDuration => channelDuration;
     public float CombatDuration => combatDuration;
 
@@ -176,6 +181,7 @@ public class ReturnToHub : MonoBehaviour
         if (IsInCombat)
         {
             combatWarningUntil = Time.time + 2f;
+            OnCombatBlocked?.Invoke();
             return;
         }
 
